@@ -77,8 +77,8 @@ struct SinglePhotoView: View {
     }
 }
 
-/// Toolbar while a photo is open: the shared view-mode items, then a pill with zoom, info, filmstrip
-/// and the editor. Each one mirrors a key, shown in its tooltip. Full screen is left to the green
+/// Toolbar while a photo is open: the shared view-mode items, then a pill with zoom, info and
+/// filmstrip. Each one mirrors a key, shown in its tooltip. Full screen is left to the green
 /// window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
@@ -114,8 +114,6 @@ struct SinglePhotoToolbar: ToolbarContent {
                 .help("Show info (I)")
             Toggle("Filmstrip", systemImage: "film", isOn: $model.showsFilmstrip)
                 .help("Show filmstrip (T)")
-            Button("Open in Editor", systemImage: "slider.horizontal.3") { model.openInEditor(model.targetPhotos) }
-                .help("Open in the default app for the file: the RAW, or the JPG if there's none (⌘E)")
         }
     }
 }
