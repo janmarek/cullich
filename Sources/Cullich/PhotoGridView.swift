@@ -165,7 +165,7 @@ struct ThumbnailCell: View {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
                 .overlay { thumbnail(fill: false) }
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Text(photo.baseName)
                     .truncationMode(.middle)
                     .foregroundStyle(.secondary)
@@ -178,7 +178,7 @@ struct ThumbnailCell: View {
                     .background(.quaternary, in: .rect(cornerRadius: 3))
                     .fixedSize()  // the name truncates first, the badge never does
             }
-            .font(.caption)
+            .font(.callout)  // the name and the mark; the badge keeps its own small font
             .lineLimit(1)
         }
         .padding(6)
@@ -198,8 +198,8 @@ struct ThumbnailCell: View {
             // Like Photos: a small white mark in the corner, with a shadow so it reads on any photo.
             .overlay(alignment: .bottomLeading) {
                 MarkIcon(photo: photo, onPhoto: true)
-                    .font(.system(size: 13, weight: .semibold))
-                    .padding(6)
+                    .font(.system(size: 15, weight: .semibold))
+                    .padding(8)
             }
             .overlay {
                 if isSelected {

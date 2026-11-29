@@ -611,8 +611,8 @@ private struct FilmstripCell: View {
         .opacity(photo.isRejected ? 0.35 : 1)
         .overlay(alignment: .bottomLeading) {
             MarkIcon(photo: photo, onPhoto: true)
-                .font(.system(size: 12, weight: .semibold))
-                .padding(5)
+                .font(.system(size: 15, weight: .semibold))
+                .padding(7)
         }
         .overlay {
             if isCurrent {
