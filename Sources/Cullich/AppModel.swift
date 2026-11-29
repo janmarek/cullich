@@ -8,6 +8,14 @@ enum ViewMode: String, CaseIterable {
     case grid, compact, photo
 }
 
+/// How the single-photo view sizes a photo that isn't zoomed.
+enum PhotoFit: String {
+    /// The whole photo in the clear area between the toolbar and the filmstrip.
+    case fit
+    /// The whole photo in the whole window, running under the glass toolbar and filmstrip.
+    case cover
+}
+
 /// All app state, in one place. `@Observable` makes SwiftUI re-render views that read a property
 /// when it changes (like a store with automatic selectors). `@MainActor` = only touched from the UI thread.
 @MainActor @Observable
@@ -19,6 +27,7 @@ final class AppModel {
         static let groupByDay = "groupByDay"
         static let gridMode = "gridMode"
         static let filter = "filter"
+        static let photoFit = "photoFit"
     }
 
     private let defaults = UserDefaults.standard
@@ -93,9 +102,22 @@ final class AppModel {
 
     var showsFilmstrip = true
     var showsInfo = false
+    /// Fit or Cover, for photos that aren't zoomed (persisted). Choosing one ends any zoom.
+    var photoFit: PhotoFit {
+        didSet {
+            defaults.set(photoFit.rawValue, forKey: Keys.photoFit)
+            zoomPercent = nil
+        }
+    }
     /// Zoom level in percent (100 = one image pixel per screen pixel), or nil when the photo is
-    /// fitted to the window. Reset when moving to another photo.
+    /// sized by `photoFit`. Reset when moving to another photo.
     var zoomPercent: Double?
+    /// The zoom level at which the current photo is exactly at `photoFit` size, i.e. where the zoom
+    /// slider starts. Set by the photo view once it knows the photo's full size; nil until then.
+    var fitPercent: Double?
+    /// Whether the last zoom change came from the slider, which zooms around the middle of the
+    /// photo; `Z` zooms around the mouse.
+    private(set) var zoomsAroundCentre = false
 
     // MARK: View options (persisted)
 
@@ -143,6 +165,7 @@ final class AppModel {
         groupByDay = defaults.bool(forKey: Keys.groupByDay)
         gridMode = defaults.string(forKey: Keys.gridMode).flatMap(ViewMode.init) ?? .grid
         filter = defaults.string(forKey: Keys.filter).flatMap(PhotoFilter.init) ?? .all
+        photoFit = defaults.string(forKey: Keys.photoFit).flatMap(PhotoFit.init) ?? .cover
         viewMode = gridMode
     }
 
@@ -276,9 +299,16 @@ final class AppModel {
 
     // MARK: Zoom
 
-    /// `Z`: between fitted and 100%.
+    /// `Z`: between Fit (or Cover) and 100%, around the mouse.
     func toggleZoom() {
+        zoomsAroundCentre = false
         zoomPercent = zoomPercent == nil ? 100 : nil
+    }
+
+    /// The zoom slider: zooms around the middle; back at the start, the photo is at Fit (or Cover) again.
+    func setZoomFromSlider(_ percent: Double) {
+        zoomsAroundCentre = true
+        zoomPercent = percent <= (fitPercent ?? 0) + 0.5 ? nil : percent
     }
 
     // MARK: Marking actions

@@ -16,7 +16,7 @@ struct SinglePhotoView: View {
         // a zoomed one runs underneath it (and under the toolbar).
         ZStack(alignment: .bottom) {
             if let photo = model.selectedPhoto {
-                PhotoCanvas(photo: photo, url: model.displayURL(for: photo), zoomPercent: $model.zoomPercent,
+                PhotoCanvas(photo: photo, url: model.displayURL(for: photo),
                             topInset: toolbarHeight,
                             bottomInset: model.showsFilmstrip ? FilmstripView.barHeight : 0)
                     .contextMenu {
@@ -94,21 +94,20 @@ struct SinglePhotoView: View {
 /// Each one mirrors a key, shown in its tooltip. Full screen is left to the green window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
-
-    private var zoomText: String {
-        model.zoomPercent.map { "\(Int($0.rounded()))%" } ?? "Fit"
-    }
+    @State private var showsZoomPanel = false
 
     var body: some ToolbarContent {
         ViewModeToolbar(model: model)
         ToolbarItem {
-            // Shows the zoom level; clicking does the same as Z.
-            Button { model.toggleZoom() } label: {
-                Text(zoomText)
+            // Shows the zoom level; clicking opens Fit / Cover and the zoom slider.
+            Button { showsZoomPanel.toggle() } label: {
+                Text(zoomText(model))
                     .monospacedDigit()
                     .frame(minWidth: 44)
             }
-            .help("Zoom: pinch on the trackpad, or press Z for 100%")
+            .help("Fit, Cover or zoom (pinch on the trackpad, or press Z for 100%)")
+            // A popover rather than a menu: menus can't hold a slider.
+            .popover(isPresented: $showsZoomPanel, arrowEdge: .bottom) { ZoomPanel(model: model) }
         }
         ToolbarItemGroup {
             // A Toggle with the button style looks like a button that stays highlighted while on.
@@ -120,26 +119,71 @@ struct SinglePhotoToolbar: ToolbarContent {
     }
 }
 
-/// The photo itself: fitted to the area, or zoomed (pinch, or Z for 100%) and panned with a drag
-/// or a two-finger scroll.
+/// "Fit", "Cover" or "137%".
+@MainActor
+private func zoomText(_ model: AppModel) -> String {
+    if let percent = model.zoomPercent { return "\(Int(percent.rounded()))%" }
+    return model.photoFit == .fit ? "Fit" : "Cover"
+}
+
+/// The popover under the zoom button. Fit and Cover are the two ways to show a whole photo;
+/// moving the slider (or pinching, or Z) zooms in, and then neither of them is selected.
+private struct ZoomPanel: View {
+    @Bindable var model: AppModel
+
+    /// nil while zoomed, so no segment is highlighted.
+    private var fitSelection: Binding<PhotoFit?> {
+        Binding(get: { model.zoomPercent == nil ? model.photoFit : nil },
+                set: { if let fit = $0 { model.photoFit = fit; model.zoomPercent = nil } })
+    }
+
+    var body: some View {
+        // The slider runs from the Fit (or Cover) size up to 400%. Until the full-size photo has
+        // decoded (a fraction of a second) its size isn't known, so the slider waits.
+        let start = min(model.fitPercent ?? 100, PhotoCanvas.maxZoomPercent - 1)
+        VStack(spacing: 12) {
+            Picker("Size", selection: fitSelection) {
+                Text("Fit").tag(PhotoFit?.some(.fit))
+                Text("Cover").tag(PhotoFit?.some(.cover))
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .help("Fit: between the toolbar and the filmstrip. Cover: the whole window.")
+            HStack {
+                Image(systemName: "minus.magnifyingglass")
+                Slider(value: Binding(get: { model.zoomPercent ?? start },
+                                      set: { model.setZoomFromSlider($0) }),
+                       in: start...PhotoCanvas.maxZoomPercent)
+                Image(systemName: "plus.magnifyingglass")
+            }
+            .foregroundStyle(.secondary)
+            .disabled(model.fitPercent == nil)
+            Text(zoomText(model)).monospacedDigit()
+        }
+        .padding()
+        .frame(width: 260)
+    }
+}
+
+/// The photo itself: at Fit or Cover size, or zoomed (pinch, the slider, or Z for 100%) and
+/// panned with a drag or a two-finger scroll.
 ///
 /// The canvas covers the whole window, under the glass toolbar and filmstrip too. The "fit area" is
-/// the part between them: where a fitted photo sits, and how far a zoomed photo can be panned (so
-/// each edge can be seen in the clear). Only a zoomed photo shows under the toolbar and filmstrip.
+/// the part between them: where a photo sits at Fit size, and how far a zoomed photo can be panned
+/// (so each edge can be seen in the clear). At Cover size the photo uses the whole window.
+/// Behind the photo is a blurred copy of it, so the surroundings share its colours.
 private struct PhotoCanvas: View {
     let photo: PhotoGroup
     /// The file to show (the JPG, or the RAW with R).
     let url: URL
-    /// nil = fitted; otherwise 100 = one image pixel per screen pixel.
-    @Binding var zoomPercent: Double?
     /// Height of the toolbar the canvas reaches under.
     let topInset: CGFloat
     /// Height of the filmstrip floating over the bottom of the canvas (0 when hidden).
     let bottomInset: CGFloat
 
     static let maxZoomPercent: Double = 400
-    static let backdrop = Color(white: 0.12)
 
+    @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
     /// The screen-size image, tagged with its URL so a slow load never shows on the wrong photo.
     @State private var loaded: (url: URL, image: CGImage)?
@@ -153,13 +197,22 @@ private struct PhotoCanvas: View {
     @State private var dragStart: CGPoint?
     /// Zoom level and origin when the current pinch began.
     @State private var pinchStart: (percent: Double, origin: CGPoint)?
-    /// Where Z was pressed, if the full image wasn't ready yet.
+    /// Where the zoom was anchored, if the full image wasn't ready yet.
     @State private var pendingAnchor: CGPoint?
     /// The AppKit scroll-wheel monitor (SwiftUI has no scroll-wheel event for plain views).
     @State private var scrollMonitor: Any?
 
+    /// nil = at Fit or Cover size; otherwise 100 = one image pixel per screen pixel.
+    private var zoomPercent: Double? { model.zoomPercent }
+
+    /// The clear area between the toolbar and the filmstrip.
     private var fitRect: CGRect {
         CGRect(x: 0, y: topInset, width: viewSize.width, height: max(viewSize.height - topInset - bottomInset, 1))
+    }
+
+    /// Where a photo that isn't zoomed sits: the fit area (Fit) or the whole window (Cover).
+    private var baseRect: CGRect {
+        model.photoFit == .cover ? CGRect(origin: .zero, size: viewSize) : fitRect
     }
 
     private var screenImage: CGImage? {
@@ -171,6 +224,11 @@ private struct PhotoCanvas: View {
     private var fullImage: CGImage? {
         guard let full, full.url == url else { return nil }
         return full.image
+    }
+
+    /// For the zoom slider; nil until the full image (and so the photo's real size) is known.
+    private var currentFitPercent: Double? {
+        fullImage.map { fitPercent($0) }
     }
 
     var body: some View {
@@ -190,10 +248,10 @@ private struct PhotoCanvas: View {
                     Image(decorative: image, scale: 1)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: fitRect.width, height: fitRect.height)
-                        // Only while fitted: when zoomed, dragging pans instead.
+                        .frame(width: baseRect.width, height: baseRect.height)
+                        // Only while not zoomed: when zoomed, dragging pans instead.
                         .draggable(url)
-                        .offset(y: fitRect.minY)
+                        .offset(y: baseRect.minY)
                 }
                 if zoomPercent != nil && fullImage == nil {
                     ProgressView().frame(width: fitRect.width, height: fitRect.height).offset(y: fitRect.minY)
@@ -202,15 +260,7 @@ private struct PhotoCanvas: View {
             .opacity(photo.isRejected ? 0.35 : 1)
         }
         .clipped()
-        // Photos are judged best on a neutral dark gray, whatever the system appearance.
-        // (No semantic system colour stays dark in light mode.) Fitted: only behind the fit area.
-        // Zoomed: everywhere, under the toolbar and filmstrip too.
-        .background(alignment: .top) {
-            let area = zoomPercent == nil ? fitRect : CGRect(origin: .zero, size: viewSize)
-            Self.backdrop
-                .frame(height: area.height)
-                .offset(y: area.minY)
-        }
+        .background { BlurredBackdrop(image: FilmstripView.cachedThumbnail(for: url, scale: displayScale) ?? screenImage) }
         .contentShape(.rect)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { viewSize = $0 }
         .ignoresSafeArea(.container, edges: .top)  // reach up under the toolbar
@@ -230,10 +280,12 @@ private struct PhotoCanvas: View {
             if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
         }
         .task(id: url) { await loadImages() }
+        .onChange(of: currentFitPercent, initial: true) { model.fitPercent = currentFitPercent }
         .onChange(of: zoomPercent) { old, new in
-            // Pinching places the image itself; this handles Z and the toolbar button.
+            // Pinching places the image itself; this handles Z and the slider.
             guard pinchStart == nil else { return }
-            zoom(from: old, to: new, at: mouse ?? CGPoint(x: fitRect.midX, y: fitRect.midY))
+            let centre = CGPoint(x: fitRect.midX, y: fitRect.midY)
+            zoom(from: old, to: new, at: model.zoomsAroundCentre ? centre : mouse ?? centre)
         }
         .onChange(of: fitRect) {
             if let percent = zoomPercent, let image = fullImage {
@@ -277,17 +329,17 @@ private struct PhotoCanvas: View {
         return CGSize(width: CGFloat(image.width) * pointsPerPixel, height: CGFloat(image.height) * pointsPerPixel)
     }
 
-    /// The zoom level at which the whole photo just fits the fit area.
+    /// The zoom level at which the whole photo just fits the Fit (or Cover) area.
     private func fitPercent(_ image: CGImage) -> Double {
         let size = zoomedSize(image, percent: 100)
-        return min(fitRect.width / max(size.width, 1), fitRect.height / max(size.height, 1)) * 100
+        return min(baseRect.width / max(size.width, 1), baseRect.height / max(size.height, 1)) * 100
     }
 
-    /// Where the photo sits in the view at a zoom level (nil = fitted).
+    /// Where the photo sits in the view at a zoom level (nil = at Fit or Cover size).
     private func rect(_ image: CGImage, percent: Double?) -> CGRect {
         let size = zoomedSize(image, percent: percent ?? fitPercent(image))
         guard percent != nil else {
-            return CGRect(x: fitRect.midX - size.width / 2, y: fitRect.midY - size.height / 2,
+            return CGRect(x: baseRect.midX - size.width / 2, y: baseRect.midY - size.height / 2,
                           width: size.width, height: size.height)
         }
         return CGRect(origin: origin, size: size)
@@ -309,13 +361,16 @@ private struct PhotoCanvas: View {
     }
 
     /// Keeps the zoomed image covering the fit area (so every edge of the photo can be panned into
-    /// clear view); centres it on an axis where it's smaller than the fit area.
+    /// clear view). On an axis where it's smaller than that, it's centred like an unzoomed photo
+    /// (in the fit area, or in the whole window for Cover), so zooming in from Cover doesn't jump.
     private func clamped(_ point: CGPoint, size: CGSize) -> CGPoint {
-        func axis(_ value: CGFloat, image: CGFloat, start: CGFloat, length: CGFloat) -> CGFloat {
-            image <= length ? start + (length - image) / 2 : min(max(value, start + length - image), start)
+        func axis(_ value: CGFloat, image: CGFloat, start: CGFloat, length: CGFloat, centre: CGFloat) -> CGFloat {
+            image <= length ? centre - image / 2 : min(max(value, start + length - image), start)
         }
-        return CGPoint(x: axis(point.x, image: size.width, start: fitRect.minX, length: fitRect.width),
-                       y: axis(point.y, image: size.height, start: fitRect.minY, length: fitRect.height))
+        return CGPoint(x: axis(point.x, image: size.width, start: fitRect.minX, length: fitRect.width,
+                               centre: baseRect.midX),
+                       y: axis(point.y, image: size.height, start: fitRect.minY, length: fitRect.height,
+                               centre: baseRect.midY))
     }
 
     private var pinchGesture: some Gesture {
@@ -326,7 +381,7 @@ private struct PhotoCanvas: View {
                 pinchStart = start
                 let percent = min(start.percent * value.magnification, Self.maxZoomPercent)
                 if percent <= fitPercent(image) {
-                    zoomPercent = nil  // pinched back to (or past) fitting
+                    model.zoomPercent = nil  // pinched back to (or past) Fit or Cover size
                     return
                 }
                 // Keep the point of the photo between the fingers in place.
@@ -337,7 +392,7 @@ private struct PhotoCanvas: View {
                                        y: (anchor.y - start.origin.y) / startSize.height)
                 origin = clamped(CGPoint(x: anchor.x - relative.x * size.width,
                                          y: anchor.y - relative.y * size.height), size: size)
-                zoomPercent = percent
+                model.zoomPercent = percent
             }
             .onEnded { _ in pinchStart = nil }
     }
@@ -352,6 +407,29 @@ private struct PhotoCanvas: View {
                                  size: zoomedSize(image, percent: percent))
             }
             .onEnded { _ in dragStart = nil }
+    }
+}
+
+/// A heavily blurred copy of the photo filling the whole window, toned down towards the window
+/// background (darker in dark mode, lighter in light mode), so the space around the photo picks up
+/// its colours without competing with it. Blurring the small filmstrip thumbnail is cheap and
+/// looks the same as blurring the big image.
+private struct BlurredBackdrop: View {
+    let image: CGImage?
+
+    var body: some View {
+        ZStack {
+            Color(nsColor: .windowBackgroundColor)
+            if let image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 60, opaque: true)  // opaque: no see-through fringe at the edges
+                Color(nsColor: .windowBackgroundColor).opacity(0.5)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
     }
 }
 

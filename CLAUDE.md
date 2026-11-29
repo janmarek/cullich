@@ -36,7 +36,7 @@ The camera shoots RAW+JPG, so every photo is two files: `DSCF1234.JPG` + `DSCF12
 - Jan empties `_rejected/` manually in Finder.
 
 ### App-local state
-- Use `UserDefaults` for the last selected folder and photo, thumbnail size, grid or compact mode, filter and date grouping.
+- Use `UserDefaults` for the last selected folder and photo, thumbnail size, grid or compact mode, filter, date grouping and Fit or Cover.
 - **Nothing app-specific is written into photo folders.**
 
 ## Hard safety rules
@@ -50,8 +50,8 @@ The camera shoots RAW+JPG, so every photo is two files: `DSCF1234.JPG` + `DSCF12
 ## User interface
 
 Native, modern macOS:
-- Use **Liquid Glass** for floating chrome: the standard toolbar, the footer, the filmstrip and the info overlay (`.glassEffect()`, `.buttonStyle(.glass)`). Never put photos behind glass, except a zoomed photo in the single-photo view (see Zoom).
-- **Appearance follows the system** (light or dark). Use semantic system colours only; the one exception is the dark gray behind the photo in the single-photo view.
+- Use **Liquid Glass** for floating chrome: the standard toolbar, the footer, the filmstrip and the info overlay (`.glassEffect()`, `.buttonStyle(.glass)`). Never put photos behind glass, except in the single-photo view (Cover size, zoom, and the blurred backdrop).
+- **Appearance follows the system** (light or dark). Use semantic system colours only.
 
 ### Folder view (default)
 A folder has three **view modes**, picked with a segmented control in the middle of the toolbar (the same in every mode): **Grid**, **Compact** and **Photo** (the single-photo view below).
@@ -72,9 +72,10 @@ A folder has three **view modes**, picked with a segmented control in the middle
 
 ### Single-photo view
 The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode control. It's meant for full screen (Cmd+Ctrl+F) and works in a window too. It shows (and marks) only the current photo.
-- The photo fills the area on a **dark gray background** (always, so photos are judged on neutral gray; the rest of the view follows the system appearance). The sidebar hides when it opens (the sidebar button still shows it). Toolbar: the shared view-mode, filter and RAW items; the zoom level (`Fit` / `137%`, click = `Z`); Info and Filmstrip toggles. No full-screen button: the green window button is enough. Toolbar labels are icons only, with no Icon/Text customisation menu. The window title is the photo's name with `123 / 480` as the subtitle, plus `♥ Favorite` or `Rejected`, plus the type badge (`JPG+RAF`).
+- Behind the photo, the whole window shows a **heavily blurred copy of it**, toned towards the window background colour (darker in dark mode, lighter in light mode), so the surroundings share the photo's colours instead of contrasting with it. The sidebar hides when it opens (the sidebar button still shows it). Toolbar: the shared view-mode, filter and RAW items; the size button (`Cover` / `Fit` / `137%`, see Zoom); Info and Filmstrip toggles. No full-screen button: the green window button is enough. Toolbar labels are icons only, with no Icon/Text customisation menu. The window title is the photo's name with `123 / 480` as the subtitle, plus `♥ Favorite` or `Rejected`, plus the type badge (`JPG+RAF`).
 - **Filmstrip along the bottom (glass)**, floating at the bottom of the window. A fitted photo sits between the toolbar and the filmstrip, never under them: a row of thumbnails with the current one highlighted, kept centred as you move. Click to jump. `T` hides or shows it.
-- **Zoom**: pinch on the trackpad to zoom (from fit up to 400%) around the fingers; `Z` toggles between fit and 100% centred where the mouse is. Pan with a two-finger scroll or a drag; every edge of the photo can be panned into clear view. The level shows in the toolbar. A zoomed photo fills the whole window, running under the glass toolbar (which has no background in this view) and the filmstrip.
+- **Size**: a photo that isn't zoomed is shown at **Cover** size (the whole photo in the whole window, under the glass toolbar and filmstrip; the default) or **Fit** size (the whole photo between the toolbar and the filmstrip). The size button in the toolbar opens a popover with a Fit / Cover segmented control and a zoom slider. Fit or Cover is remembered (`UserDefaults`); the zoom resets on every photo.
+- **Zoom**: moving the slider (from the Fit or Cover size up to 400%, around the middle), pinching on the trackpad (around the fingers) or `Z` (100%, where the mouse is; again = back to Fit or Cover) zooms in; while zoomed, neither Fit nor Cover is selected. Picking Fit or Cover, or zooming back down to it, ends the zoom. Pan with a two-finger scroll or a drag; every edge of the photo can be panned into clear view. The size or level shows in the toolbar. A zoomed photo fills the whole window, running under the glass toolbar (which has no background in this view) and the filmstrip.
 - **Info overlay** (`I`): file names, capture date and time, camera, shutter speed, aperture, ISO, focal length, and position (`123 / 480`).
 - Space or Esc goes back to the grid (or compact grid) with the current photo selected.
 
@@ -88,7 +89,7 @@ The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode 
 | `X` | **toggle** reject (moves to `_rejected/`; pressing again moves back) |
 | `U` | unmark (no favorite, not rejected) |
 | `R` | show the RAW instead of the JPG for a JPG+RAW photo, and back |
-| `Z` / `I` / `T` | zoom / info / filmstrip |
+| `Z` / `I` / `T` | zoom (100% ↔ Fit or Cover) / info / filmstrip |
 | Cmd+C | copy the selected photos |
 | Cmd+Z / Cmd+Shift+Z | undo / redo |
 | Cmd+↑ | go to the parent folder, like Finder (stops at `~/Pictures`) |
