@@ -28,6 +28,7 @@ final class AppModel {
         static let gridMode = "gridMode"
         static let filter = "filter"
         static let photoFit = "photoFit"
+        static let filmstripSize = "filmstripSize"
     }
 
     private let defaults = UserDefaults.standard
@@ -101,6 +102,11 @@ final class AppModel {
     var isViewingPhoto: Bool { viewMode == .photo }
 
     var showsFilmstrip = true
+    /// Size of the filmstrip's square thumbnails, changed by dragging its top edge (persisted).
+    var filmstripCellSize: Double {
+        didSet { defaults.set(filmstripCellSize, forKey: Keys.filmstripSize) }
+    }
+    static let filmstripCellSizes: ClosedRange<Double> = 48...240
     var showsInfo = false
     /// Fit or Cover, for photos that aren't zoomed (persisted). Choosing one ends any zoom.
     var photoFit: PhotoFit {
@@ -162,6 +168,8 @@ final class AppModel {
     init() {
         let size = defaults.double(forKey: Keys.thumbnailSize)
         thumbnailSize = size > 0 ? size : 180
+        let stripSize = defaults.double(forKey: Keys.filmstripSize)
+        filmstripCellSize = stripSize > 0 ? stripSize : 96
         groupByDay = defaults.bool(forKey: Keys.groupByDay)
         gridMode = defaults.string(forKey: Keys.gridMode).flatMap(ViewMode.init) ?? .grid
         filter = defaults.string(forKey: Keys.filter).flatMap(PhotoFilter.init) ?? .all
@@ -181,8 +189,7 @@ final class AppModel {
         let folder = savedFolder.flatMap { root.find($0)?.url } ?? root.url
         pendingPhotoID = defaults.string(forKey: Keys.photo)
         reveal(folder)
-        selectedFolderURL = folder
-    }
+        selectedFolderURL = folder    }
 
     /// Cmd+R: re-scan the tree and the current folder, keeping the selection.
     func reload() {

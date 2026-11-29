@@ -18,7 +18,7 @@ struct SinglePhotoView: View {
             if let photo = model.selectedPhoto {
                 PhotoCanvas(photo: photo, url: model.displayURL(for: photo),
                             topInset: toolbarHeight,
-                            bottomInset: model.showsFilmstrip ? FilmstripView.barHeight : 0)
+                            bottomInset: model.showsFilmstrip ? FilmstripView.barHeight(model.filmstripCellSize) : 0)
                     .contextMenu {
                         Button("Open in Editor") { model.openInEditor([photo]) }
                         Button("Show in Finder") { model.showInFinder([photo]) }
@@ -268,7 +268,7 @@ private struct PhotoCanvas: View {
                         .resizable()
                         .frame(width: size.width, height: size.height)
                         .offset(x: origin.x, y: origin.y)
-                } else if let image = screenImage ?? FilmstripView.cachedThumbnail(for: url, scale: displayScale) {
+                } else if let image = screenImage ?? FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale) {
                     // While the screen-size image decodes, the small filmstrip thumbnail stands in.
                     Image(decorative: image, scale: 1)
                         .resizable()
@@ -284,7 +284,7 @@ private struct PhotoCanvas: View {
             }
         }
         .clipped()
-        .background { BlurredBackdrop(image: FilmstripView.cachedThumbnail(for: url, scale: displayScale) ?? screenImage) }
+        .background { BlurredBackdrop(image: FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale) ?? screenImage) }
         // A rejected photo shows like any other, so it can be judged again; the title says
         // "Rejected", and the grid and filmstrip dim it.
         .contentShape(.rect)
@@ -534,32 +534,37 @@ private struct InfoOverlay: View {
 }
 
 /// A row of thumbnails along the bottom; the current photo is highlighted and kept centred.
+/// Dragging its top edge makes the thumbnails bigger or smaller.
 struct FilmstripView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
+    /// The thumbnail size when the current resize drag began.
+    @State private var resizeStart: Double?
 
-    static let cellSize: CGFloat = 96
     /// The whole bar including its outer padding; the photo view keeps a fitted photo above it.
-    static let barHeight: CGFloat = cellSize + 12 + 20
+    static func barHeight(_ cellSize: CGFloat) -> CGFloat { cellSize + 12 + 20 }
 
     /// 1.5×: the cells are square crops, so the photo's short side must cover them (see the grid).
-    static func pixelSize(scale: CGFloat) -> Int {
+    /// Rounded up to steps of 128 px, so resizing doesn't re-decode at every step.
+    static func pixelSize(cellSize: CGFloat, scale: CGFloat) -> Int {
         ThumbnailStore.pixelSize(forPoints: cellSize * 1.5, scale: scale)
     }
 
     /// Used as a stand-in while the big image loads.
     @MainActor
-    static func cachedThumbnail(for url: URL, scale: CGFloat) -> CGImage? {
-        ThumbnailStore.shared.cached(url, pixelSize: pixelSize(scale: scale))
+    static func cachedThumbnail(for url: URL, cellSize: CGFloat, scale: CGFloat) -> CGImage? {
+        ThumbnailStore.shared.cached(url, pixelSize: pixelSize(cellSize: cellSize, scale: scale))
     }
 
     var body: some View {
+        let cellSize = model.filmstripCellSize
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 4) {
                     ForEach(model.visiblePhotos) { photo in
                         let url = model.displayURL(for: photo)
-                        FilmstripCell(photo: photo, url: url, pixelSize: Self.pixelSize(scale: displayScale),
+                        FilmstripCell(photo: photo, url: url, size: cellSize,
+                                      pixelSize: Self.pixelSize(cellSize: cellSize, scale: displayScale),
                                       isCurrent: photo.id == model.selectedPhotoID)
                             .id(photo.id)
                             .draggable(url)
@@ -576,22 +581,48 @@ struct FilmstripView: View {
             .scrollIndicators(.never)
             // minWidth 0: never wider than the window, however many photos there are; scroll instead.
             .frame(minWidth: 0, maxWidth: .infinity)
-            .frame(height: Self.cellSize + 12)
+            .frame(height: cellSize + 12)
             .onAppear { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
             .onChange(of: model.selectedPhotoID) {
                 withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
             }
+            .onChange(of: cellSize) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
         }
         // Clip the scrolling thumbnails to the glass shape, or they poke out of its rounded corners.
         .clipShape(.rect(cornerRadius: 16))
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .overlay(alignment: .top) { resizeHandle }
         .padding(10)
+    }
+
+    /// An invisible strip along the top edge of the glass: drag it up or down to resize.
+    private var resizeHandle: some View {
+        Color.clear
+            .frame(height: 12)
+            .contentShape(.rect)
+            .offset(y: -6)  // centred on the edge, half of it in the gap above the bar
+            .pointerStyle(.frameResize(position: .top))
+            // Measured in window coordinates: the handle itself moves as the bar grows, so its own
+            // coordinates would make the drag jitter.
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { drag in
+                        let start = resizeStart ?? model.filmstripCellSize
+                        resizeStart = start
+                        let range = AppModel.filmstripCellSizes
+                        // Dragging up (negative y) makes it bigger.
+                        model.filmstripCellSize = min(max(start - drag.translation.height, range.lowerBound),
+                                                      range.upperBound)
+                    }
+                    .onEnded { _ in resizeStart = nil }
+            )
     }
 }
 
 private struct FilmstripCell: View {
     let photo: PhotoGroup
     let url: URL
+    let size: CGFloat
     let pixelSize: Int
     let isCurrent: Bool
     @State private var image: CGImage?
@@ -606,7 +637,7 @@ private struct FilmstripCell: View {
                 Rectangle().fill(.quaternary)
             }
         }
-        .frame(width: FilmstripView.cellSize, height: FilmstripView.cellSize)
+        .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: 6))
         .opacity(photo.isRejected ? 0.35 : 1)
         .overlay(alignment: .bottomLeading) {
@@ -620,7 +651,7 @@ private struct FilmstripCell: View {
             }
         }
         .contentShape(.rect)
-        .task(id: url) {
+        .task(id: "\(pixelSize)|\(url.path)") {
             image = await ThumbnailStore.shared.thumbnail(for: url, pixelSize: pixelSize)
         }
     }

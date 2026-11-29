@@ -36,7 +36,7 @@ The camera shoots RAW+JPG, so every photo is two files: `DSCF1234.JPG` + `DSCF12
 - Jan empties `_rejected/` manually in Finder.
 
 ### App-local state
-- Use `UserDefaults` for the last selected folder and photo, thumbnail size, grid or compact mode, filter, date grouping and Fit or Cover.
+- Use `UserDefaults` for the last selected folder and photo, thumbnail size, filmstrip size, grid or compact mode, filter, date grouping and Fit or Cover.
 - **Nothing app-specific is written into photo folders.**
 
 ## Hard safety rules
@@ -74,7 +74,7 @@ A folder has three **view modes**, picked with a segmented control in the middle
 ### Single-photo view
 The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode control. It's meant for full screen (Cmd+Ctrl+F) and works in a window too. It shows (and marks) only the current photo.
 - Behind the photo, the whole window shows a **heavily blurred copy of it**, toned towards the window background colour (darker in dark mode, lighter in light mode), so the surroundings share the photo's colours instead of contrasting with it. The sidebar hides when it opens (the sidebar button still shows it). Toolbar: the shared view-mode, filter and RAW items; the size button (a magnifying glass with `Cover` / `Fit` / `137%`, see Zoom); Info and Filmstrip toggles. No full-screen button: the green window button is enough. Toolbar labels are icons only, with no Icon/Text customisation menu. The title is the photo's name with `123 / 480` as the subtitle, plus `♥ Favorite` or `Rejected`, plus the type badge (`JPG+RAF`); it sits on one line in a glass pill on the left of the toolbar (the same height as the other pills), since plain text can't be read over a Cover photo.
-- **Filmstrip along the bottom (glass)**, floating at the bottom of the window. A fitted photo sits between the toolbar and the filmstrip, never under them: a row of 96 pt thumbnails with the current one highlighted, kept centred as you move. Click to jump. `T` hides or shows it.
+- **Filmstrip along the bottom (glass)**, floating at the bottom of the window. A fitted photo sits between the toolbar and the filmstrip, never under them: a row of square thumbnails (96 pt by default) with the current one highlighted, kept centred as you move. Click to jump. Drag the top edge of the bar to make the thumbnails bigger or smaller (48–240 pt, remembered). `T` hides or shows it.
 - **Swipe**: a two-finger swipe left or right on the trackpad (over a photo that isn't zoomed) goes to the next or previous photo, one photo per swipe.
 - **Size**: a photo that isn't zoomed is shown at **Cover** size (the whole photo in the whole window, under the glass toolbar and filmstrip; the default) or **Fit** size (the whole photo between the toolbar and the filmstrip). The size button in the toolbar opens a popover with a Fit / Cover segmented control and a zoom slider. Fit or Cover is remembered (`UserDefaults`); the zoom resets on every photo.
 - **Zoom**: moving the slider (from the Fit or Cover size up to 400%, around the middle), pinching on the trackpad (around the fingers) or `Z` (100%, where the mouse is; again = back to Fit or Cover) zooms in; while zoomed, neither Fit nor Cover is selected. Picking Fit or Cover, or zooming back down to it, ends the zoom. Pan with a two-finger scroll or a drag; every edge of the photo can be panned into clear view. The size or level shows in the toolbar. A zoomed photo fills the whole window, running under the glass toolbar (which has no background in this view) and the filmstrip.
