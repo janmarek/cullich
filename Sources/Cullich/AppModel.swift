@@ -130,6 +130,8 @@ final class AppModel {
     var thumbnailSize: Double {
         didSet { defaults.set(thumbnailSize, forKey: Keys.thumbnailSize) }
     }
+    /// The range of the footer slider (and of pinching the grid).
+    static let thumbnailSizes: ClosedRange<Double> = 80...480
 
     var groupByDay: Bool {
         didSet {

@@ -9,6 +9,8 @@ struct PhotoGridView: View {
     @Environment(\.displayScale) private var displayScale
     @FocusState private var isFocused: Bool
     @State private var width: CGFloat = 0
+    /// The thumbnail size when the current pinch began.
+    @State private var pinchStartSize: Double?
 
     private var isCompact: Bool { model.viewMode == .compact }
     private var spacing: CGFloat { isCompact ? 2 : 8 }
@@ -93,6 +95,17 @@ struct PhotoGridView: View {
                 .dragContainerSelection(model.targetPhotos.map { model.displayURL(for: $0) })
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            // Pinching on the trackpad does the same as the size slider in the footer.
+            .simultaneousGesture(
+                MagnifyGesture()
+                    .onChanged { value in
+                        let start = pinchStartSize ?? model.thumbnailSize
+                        pinchStartSize = start
+                        let range = AppModel.thumbnailSizes
+                        model.thumbnailSize = min(max(start * value.magnification, range.lowerBound), range.upperBound)
+                    }
+                    .onEnded { _ in pinchStartSize = nil }
+            )
             // Make the grid take keyboard focus so it receives arrow keys.
             .focusable()
             .focused($isFocused)
@@ -302,7 +315,7 @@ struct FooterView: View {
             }
             Spacer()
             Image(systemName: "square.grid.3x3").foregroundStyle(.secondary)
-            Slider(value: $model.thumbnailSize, in: 80...480)
+            Slider(value: $model.thumbnailSize, in: AppModel.thumbnailSizes)
                 .frame(width: 160)
             Image(systemName: "square.grid.2x2").foregroundStyle(.secondary)
         }

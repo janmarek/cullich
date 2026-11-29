@@ -61,7 +61,7 @@ A folder has three **view modes**, picked with a segmented control in the middle
   - **Main area**: a grid of thumbnails. Each shows its file name (base name, truncated in the middle), its type badge, a favorite **heart** when tagged (gray like the name, not red), and dimming plus a badge when rejected. The row sits under the photo, never on top of it.
     - **Compact** mode: square crops, tightly packed, no name row; only the heart or reject mark, small and white in the corner over the photo (like Photos).
     - A folder's subfolders (never `_rejected/`) show as clickable tiles **before** its photos, like Finder. If a folder has no photos of its own (e.g. a year folder), it shows only the tiles.
-  - **Footer (glass)**: counts on the left (`480 photos · 32 ♥ · 51 rejected`) and a **thumbnail size slider** on the right.
+  - **Footer (glass)**: counts on the left (`480 photos · 32 ♥ · 51 rejected`) and a **thumbnail size slider** on the right. Pinching the grid on the trackpad does the same.
 - **Toolbar** (labels are icons with tooltips), laid out the same in every view mode: the view-mode control in the middle, then on the right **one glass pill with the app options** (filter and Show RAW) and **a second pill with the current mode's options** (Grid and Compact: group by day; Photo: size, info, filmstrip).
   - View mode: *Grid* / *Compact* / *Photo*.
   - Filter: one icon without a circle that opens a menu (tinted with the accent colour while a filter is on): *All* / *Favorites* / *Unmarked* / *Rejected*, also in Photo mode. *All* shows rejected photos dimmed. When a marked photo stops matching the filter, it disappears and the next photo is selected.
