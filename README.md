@@ -2,6 +2,8 @@
 
 A small native macOS app for **culling photos**. Browse the shoots in `~/Pictures`, flick through them fast, mark favorites and rejects, then copy or drag the good ones wherever they need to go.
 
+![Cullich's single-photo view with the filmstrip](docs/screenshot.png)
+
 It's not an editor and not a catalog. **All state lives in the filesystem**, so Finder sees exactly what the app does:
 
 - **Favorite** = the Finder tag `Favorite` (Spotlight can find it too). The file's other tags are kept.
@@ -17,7 +19,7 @@ Cameras that shoot RAW+JPG produce two files per photo (`DSCF1234.JPG` + `DSCF12
 - Grid, compact grid and single-photo views, with a thumbnail size slider and optional grouping by day.
 - JPG, HEIC and RAW (`RAF`, `CR2`, `CR3`, `NEF`, `ARW`, `DNG`, …) grouped by base name, with a type badge (`JPG+RAF`).
 - RAWs are really rendered with Core Image, not shown via the camera's embedded preview. Press `R` to see the RAW instead of the JPG.
-- Single-photo view on a neutral gray background, with a filmstrip, pinch zoom up to 400 %, an EXIF info overlay and ±5 photos preloaded.
+- Single-photo view at Cover (whole window) or Fit size on a blurred backdrop in the photo's colours, with a filmstrip, zoom up to 400 % (slider, pinch or `Z`), an EXIF info overlay and ±5 photos preloaded.
 - Filters: All / Favorites / Unmarked / Rejected.
 - Undo and redo for every mark.
 - Copy (Cmd+C) or drag photos to Finder, Messages, Mail, Slack and other apps.
@@ -33,7 +35,7 @@ Cameras that shoot RAW+JPG produce two files per photo (`DSCF1234.JPG` + `DSCF12
 | `X` | Toggle reject |
 | `U` | Unmark |
 | `R` | Show the RAW instead of the JPG |
-| `Z` / `I` / `T` | Zoom / info / filmstrip |
+| `Z` / `I` / `T` | Zoom (100 % ↔ Fit or Cover) / info / filmstrip |
 | Cmd+C | Copy the selected photos |
 | Cmd+Z / Cmd+Shift+Z | Undo / redo |
 | Cmd+↑ | Parent folder |
