@@ -3,7 +3,7 @@ import Foundation
 /// File extensions the app understands, lowercased. Everything else is ignored.
 public enum PhotoFormats {
     /// In order of preference when a group somehow has several.
-    public static let preview = ["jpg", "jpeg", "heic"]
+    public static let preview = ["jpg", "jpeg", "heic", "heif"]
     /// RAW formats of the well-known camera brands. Rendering them relies on macOS's own RAW support
     /// (`CIRAWFilter`), which covers almost all cameras of these brands; brand-new models arrive with
     /// macOS updates, and until then the camera's embedded preview is shown instead.
@@ -64,6 +64,9 @@ public struct PhotoGroup: Identifiable, Sendable, Hashable {
     public let creationDate: Date?
     /// Filled in later by `CaptureDates`, so the first render doesn't wait for EXIF.
     public var captureDate: Date?
+
+    /// The file "Open in Editor" opens: the RAW when there is one, otherwise the JPG (or HEIC).
+    public var editURL: URL { rawURL ?? displayURL }
 
     /// The file the app shows by default: the JPG, or the RAW for RAW-only photos.
     public var displayURL: URL { previewURL ?? rawURL ?? files[0] }

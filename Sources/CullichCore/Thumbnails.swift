@@ -6,18 +6,20 @@ import ImageIO
 public enum Thumbnails {
     /// Returns an image whose longest side is at most `maxPixelSize`, rotated per EXIF orientation.
     /// `nil` means full size (used for 100% zoom).
-    /// RAWs are really rendered (see `renderRaw`), so they don't show the camera's film simulation.
+    /// With `rendersRaw` (the single-photo view), RAWs are really rendered (see `renderRaw`), so they
+    /// don't show the camera's film simulation. Without it (grid and filmstrip thumbnails), they show
+    /// the camera's embedded preview: about 30 ms instead of 150 ms per thumbnail.
     @concurrent
-    public static func make(url: URL, maxPixelSize: Int?) async -> CGImage? {
+    public static func make(url: URL, maxPixelSize: Int?, rendersRaw: Bool = true) async -> CGImage? {
         if Task.isCancelled { return nil }  // the cell scrolled away before we started
-        if PhotoFormats.isRaw(url) {
+        if rendersRaw && PhotoFormats.isRaw(url) {
             // Hand the work to rawQueue and wait for it without blocking a thread (like awaiting a Promise).
             let raw = await withCheckedContinuation { continuation in
                 rawQueue.async { continuation.resume(returning: renderRaw(url: url, maxPixelSize: maxPixelSize)) }
             }
             if let raw { return raw }
         }
-        // Not a RAW, or a RAW that Core Image can't render: decode with ImageIO.
+        // Not a RAW, a RAW thumbnail, or a RAW that Core Image can't render: decode with ImageIO.
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
         else { return nil }
 

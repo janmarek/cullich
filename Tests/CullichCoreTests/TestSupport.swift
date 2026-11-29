@@ -30,9 +30,10 @@ final class TempFolder {
     }
 
     /// A real 8x8 JPEG, optionally with EXIF dates and other EXIF/TIFF fields.
+    /// `type: .heic` writes a HEIC instead.
     @discardableResult
     func jpeg(_ path: String, original: String? = nil, subsec: String? = nil, digitized: String? = nil,
-              exif extraExif: [CFString: Any] = [:], tiff: [CFString: Any] = [:]) throws -> URL {
+              exif extraExif: [CFString: Any] = [:], tiff: [CFString: Any] = [:], type: UTType = .jpeg) throws -> URL {
         let file = url.appending(path: path)
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
 
@@ -48,7 +49,7 @@ final class TempFolder {
         if let subsec { exif[kCGImagePropertyExifSubsecTimeOriginal] = subsec }
         if let digitized { exif[kCGImagePropertyExifDateTimeDigitized] = digitized }
 
-        let destination = CGImageDestinationCreateWithURL(file as CFURL, UTType.jpeg.identifier as CFString, 1, nil)!
+        let destination = CGImageDestinationCreateWithURL(file as CFURL, type.identifier as CFString, 1, nil)!
         let properties: [CFString: Any] = [kCGImagePropertyExifDictionary: exif, kCGImagePropertyTIFFDictionary: tiff]
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }

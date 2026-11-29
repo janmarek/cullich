@@ -31,11 +31,17 @@ public enum FolderScanner {
     /// The only root the app shows: ~/Pictures. For development, `scripts/run-sample.sh` sets
     /// `CULLICH_PICTURES` to a temporary copy of `SamplePictures/` instead.
     public static var picturesURL: URL {
-        if let override = ProcessInfo.processInfo.environment["CULLICH_PICTURES"], !override.isEmpty {
-            return URL(filePath: override, directoryHint: .isDirectory)
-        }
+        if let override = sampleRoot { return URL(filePath: override, directoryHint: .isDirectory) }
         return FileManager.default.homeDirectoryForCurrentUser.appending(path: "Pictures", directoryHint: .isDirectory)
     }
+
+    /// The `CULLICH_PICTURES` folder, if set.
+    private static var sampleRoot: String? {
+        ProcessInfo.processInfo.environment["CULLICH_PICTURES"].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// True when the app runs on a sample copy instead of ~/Pictures.
+    public static var isSampleRun: Bool { sampleRoot != nil }
 
     // MARK: Sidebar tree
 

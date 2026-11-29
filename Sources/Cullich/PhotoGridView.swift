@@ -59,6 +59,7 @@ struct PhotoGridView: View {
                                 // Drag to Finder or other apps; with several selected, they all go.
                                 .draggable(containerItemID: url)
                                 .contextMenu {
+                                    Button("Open in Editor") { model.openInEditor(model.contextTargets(photo)) }
                                     Button("Show in Finder") { model.showInFinder(model.contextTargets(photo)) }
                                 }
                                 .onTapGesture {

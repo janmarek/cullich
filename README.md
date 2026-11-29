@@ -18,8 +18,9 @@ Cameras that shoot RAW+JPG produce two files per photo (`DSCF1234.JPG` + `DSCF12
 - Sidebar with the folder tree of `~/Pictures` (year folders newest first).
 - Grid, compact grid and single-photo views, with a thumbnail size slider and optional grouping by day.
 - JPG, HEIC and RAW (`RAF`, `CR2`, `CR3`, `NEF`, `ARW`, `DNG`, …) grouped by base name, with a type badge (`JPG+RAF`).
-- RAWs are really rendered with Core Image, not shown via the camera's embedded preview. Press `R` to see the RAW instead of the JPG.
-- Single-photo view at Cover (whole window) or Fit size on a blurred backdrop in the photo's colours, with a filmstrip, zoom up to 400 % (slider, pinch or `Z`), an EXIF info overlay and ±5 photos preloaded.
+- In the single-photo view, RAWs are really rendered with Core Image, not shown via the camera's embedded preview (the grid uses the embedded preview, for speed). Press `R` to see the RAW instead of the JPG.
+- Open in Editor (Cmd+E): opens the RAW, or the JPG if there's none, in its default app (e.g. Pixelmator Pro).
+- Single-photo view at Cover (whole window) or Fit size on a blurred backdrop in the photo's colours, with a filmstrip, zoom up to 400 % (slider, pinch or `Z`), an EXIF info overlay, two-finger swipes between photos and ±5 photos preloaded.
 - Filters: All / Favorites / Unmarked / Rejected.
 - Undo and redo for every mark.
 - Copy (Cmd+C) or drag photos to Finder, Messages, Mail, Slack and other apps.
@@ -37,6 +38,7 @@ Cameras that shoot RAW+JPG produce two files per photo (`DSCF1234.JPG` + `DSCF12
 | `R` | Show the RAW instead of the JPG |
 | `Z` / `I` / `T` | Zoom (100 % ↔ Fit or Cover) / info / filmstrip |
 | Cmd+C | Copy the selected photos |
+| Cmd+E | Open in the default app (RAW, or the JPG) |
 | Cmd+Z / Cmd+Shift+Z | Undo / redo |
 | Cmd+↑ | Parent folder |
 | Cmd+R | Reload the current folder |
@@ -66,7 +68,7 @@ The app isn't sandboxed. macOS asks once for access to `~/Pictures`.
 scripts/run-sample.sh
 ```
 
-This opens the app on a fresh temporary copy of `SamplePictures/` instead of `~/Pictures`, so you can favorite and reject freely. The sample photos are CC0; see [SamplePictures/CREDITS.md](SamplePictures/CREDITS.md).
+This opens the app on a fresh temporary copy of `SamplePictures/` instead of `~/Pictures`, so you can favorite and reject freely. Its Dock icon is blue instead of orange, so you can tell the two apart. The sample JPGs are the author's own photos (not CC0) and the RAWs are CC0; see [SamplePictures/CREDITS.md](SamplePictures/CREDITS.md).
 
 ## Project layout
 
@@ -76,7 +78,7 @@ Sources/Cullich/       the SwiftUI app
 Tests/                 unit tests
 scripts/               build, install, sample run and icon scripts
 Resources/             Info.plist and app icon
-SamplePictures/        CC0 test photos
+SamplePictures/        test photos
 ```
 
 All file operations (tagging and moving) live in `Sources/CullichCore/FileOperations.swift`. A photo's files always move together, and a move that fails halfway is rolled back. Nothing is ever overwritten: name collisions get a suffix like `DSCF1234 (2).JPG`.

@@ -12,7 +12,7 @@ cp -R SamplePictures "$COPY"
 
 # A folder too big for one screen, made from the samples above.
 # `cp -c` makes APFS clones: instant, and they take no extra disk space.
-JPGS=("$COPY"/2016/*/*.JPG "$COPY"/2017/*/*.JPG "$COPY"/2019/07-tabriz/*.JPG "$COPY"/seattle.jpg)
+JPGS=("$COPY"/2016/*/*.JPG "$COPY"/2017/*/*.JPG "$COPY"/2017/*/*/*.JPG "$COPY"/2018/*/*.JPG "$COPY"/lighthouse.jpg)
 KITCHEN="$COPY/2019/04-kitchen/DSCF6490"
 CANAL="$COPY/2008/canal/IMG_1707.CR2"
 

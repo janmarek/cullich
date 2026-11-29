@@ -36,6 +36,18 @@ struct GroupingTests {
         #expect(groups.allSatisfy { $0.rawURL == nil })
     }
 
+    @Test func heicPairsWithRawLikeAJpg() {
+        let groups = PhotoGrouping.groups(from: files("IMG_1.HEIC", "IMG_1.DNG", "IMG_2.heif"), isRejected: false)
+        #expect(groups.map(\.badge) == ["HEIC+DNG", "HEIF"])
+        #expect(groups[0].displayURL.lastPathComponent == "IMG_1.HEIC")
+        #expect(groups[0].displayURL(showingRaw: true).lastPathComponent == "IMG_1.DNG")
+    }
+
+    @Test func editOpensTheRawOrElseTheJpg() {
+        let groups = PhotoGrouping.groups(from: files("a.jpg", "a.raf", "b.jpg", "c.CR2"), isRejected: false)
+        #expect(groups.map(\.editURL.lastPathComponent) == ["a.raf", "b.jpg", "c.CR2"])
+    }
+
     @Test func namesWithDotsUseOnlyTheLastExtension() {
         let groups = PhotoGrouping.groups(from: files("trip.day1.001.jpg", "trip.day1.001.RAF", "trip.day1.002.jpg"),
                                           isRejected: false)

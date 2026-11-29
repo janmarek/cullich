@@ -2,7 +2,7 @@ import CoreGraphics
 import CullichCore
 import Foundation
 
-/// Decoded thumbnails, kept in memory so scrolling back doesn't decode again.
+/// Decoded thumbnails for the grid and the filmstrip, kept in memory so scrolling back doesn't decode again.
 /// NSCache is thread-safe and drops entries under memory pressure. Swift can't verify
 /// that thread safety itself, hence `@unchecked Sendable`.
 final class ThumbnailStore: @unchecked Sendable {
@@ -25,7 +25,8 @@ final class ThumbnailStore: @unchecked Sendable {
 
     func thumbnail(for url: URL, pixelSize: Int) async -> CGImage? {
         if let hit = cached(url, pixelSize: pixelSize) { return hit }
-        guard let image = await Thumbnails.make(url: url, maxPixelSize: pixelSize) else { return nil }
+        // RAWs show their embedded preview here: rendering them is too slow for a grid.
+        guard let image = await Thumbnails.make(url: url, maxPixelSize: pixelSize, rendersRaw: false) else { return nil }
         cache.setObject(image, forKey: key(url, pixelSize), cost: image.bytesPerRow * image.height)
         return image
     }

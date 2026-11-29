@@ -32,6 +32,9 @@ struct CullichApp: App {
                     .disabled(model.isViewingPhoto)
             }
             CommandGroup(after: .newItem) {
+                Button("Open in Editor") { model.openInEditor(model.targetPhotos) }
+                    .keyboardShortcut("e")
+                    .disabled(model.targetPhotos.isEmpty)
                 Button("Show in Finder") { model.showSelectionInFinder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             }

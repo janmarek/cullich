@@ -20,6 +20,7 @@ struct SinglePhotoView: View {
                             topInset: toolbarHeight,
                             bottomInset: model.showsFilmstrip ? FilmstripView.barHeight : 0)
                     .contextMenu {
+                        Button("Open in Editor") { model.openInEditor([photo]) }
                         Button("Show in Finder") { model.showInFinder([photo]) }
                     }
             }
@@ -32,8 +33,10 @@ struct SinglePhotoView: View {
             if model.showsInfo, let photo = model.selectedPhoto { InfoOverlay(photo: photo) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The window title (Window menu, Mission Control). The toolbar shows it in a bubble instead,
+        // since plain text over a Cover photo can't be read.
         .navigationTitle(model.selectedPhoto?.baseName ?? "")
-        .navigationSubtitle(subtitle)
+        .toolbar(removing: .title)
         .toolbar { SinglePhotoToolbar(model: model) }
         // No toolbar backing: a zoomed photo shows under the glass buttons.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -55,22 +58,6 @@ struct SinglePhotoView: View {
         }
     }
 
-    /// "123 / 480", the photo's mark, its type ("JPG+RAF"), and "RAF shown" while R shows the RAW of a pair.
-    private var subtitle: String {
-        guard let index = model.selectedIndex, let photo = model.selectedPhoto else { return "" }
-        var parts = ["\(index + 1) / \(model.visiblePhotos.count)"]
-        switch photo.mark {
-        case .favorite: parts.append("♥ Favorite")
-        case .rejected: parts.append("Rejected")
-        case .unmarked: break
-        }
-        parts.append(photo.badge)
-        if model.showsRaw, let raw = photo.rawURL, photo.previewURL != nil {
-            parts.append("\(raw.pathExtension.uppercased()) shown")
-        }
-        return parts.joined(separator: " · ")
-    }
-
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
         guard !press.modifiers.contains(.command) else { return .ignored }  // leave Cmd+… to the menu
         if model.handleMarkKey(press) { return .handled }
@@ -90,32 +77,64 @@ struct SinglePhotoView: View {
     }
 }
 
-/// Toolbar while a photo is open: the shared view-mode items, then zoom, info and filmstrip.
-/// Each one mirrors a key, shown in its tooltip. Full screen is left to the green window button (and ⌃⌘F).
+/// Toolbar while a photo is open: the shared view-mode items, then a pill with zoom, info, filmstrip
+/// and the editor. Each one mirrors a key, shown in its tooltip. Full screen is left to the green
+/// window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
     @State private var showsZoomPanel = false
 
     var body: some ToolbarContent {
+        // The photo's name and subtitle on glass, where the window title would be.
+        ToolbarItem(placement: .navigation) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.selectedPhoto?.baseName ?? "").font(.headline)
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+        }
         ViewModeToolbar(model: model)
-        ToolbarItem {
+        // The second pill: options of the photo view.
+        ToolbarItemGroup {
             // Shows the zoom level; clicking opens Fit / Cover and the zoom slider.
             Button { showsZoomPanel.toggle() } label: {
-                Text(zoomText(model))
-                    .monospacedDigit()
-                    .frame(minWidth: 44)
+                // Not a Label: the toolbar would drop the text and show only the icon.
+                HStack(spacing: 4) {
+                    Image(systemName: "magnifyingglass")
+                    Text(zoomText(model)).monospacedDigit()
+                }
+                .frame(minWidth: 64)
             }
             .help("Fit, Cover or zoom (pinch on the trackpad, or press Z for 100%)")
             // A popover rather than a menu: menus can't hold a slider.
             .popover(isPresented: $showsZoomPanel, arrowEdge: .bottom) { ZoomPanel(model: model) }
-        }
-        ToolbarItemGroup {
             // A Toggle with the button style looks like a button that stays highlighted while on.
             Toggle("Info", systemImage: "info.circle", isOn: $model.showsInfo)
                 .help("Show info (I)")
             Toggle("Filmstrip", systemImage: "film", isOn: $model.showsFilmstrip)
                 .help("Show filmstrip (T)")
+            Button("Open in Editor", systemImage: "slider.horizontal.3") { model.openInEditor(model.targetPhotos) }
+                .help("Open in the default app for the file: the RAW, or the JPG if there's none (⌘E)")
         }
+    }
+}
+
+extension SinglePhotoToolbar {
+    /// "123 / 480", the photo's mark, its type ("JPG+RAF"), and "RAF shown" while R shows the RAW of a pair.
+    private var subtitle: String {
+        guard let index = model.selectedIndex, let photo = model.selectedPhoto else { return "" }
+        var parts = ["\(index + 1) / \(model.visiblePhotos.count)"]
+        switch photo.mark {
+        case .favorite: parts.append("♥ Favorite")
+        case .rejected: parts.append("Rejected")
+        case .unmarked: break
+        }
+        parts.append(photo.badge)
+        if model.showsRaw, let raw = photo.rawURL, photo.previewURL != nil {
+            parts.append("\(raw.pathExtension.uppercased()) shown")
+        }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -201,6 +220,13 @@ private struct PhotoCanvas: View {
     @State private var pendingAnchor: CGPoint?
     /// The AppKit scroll-wheel monitor (SwiftUI has no scroll-wheel event for plain views).
     @State private var scrollMonitor: Any?
+    /// How far the fingers have moved sideways in the current two-finger swipe, and whether that
+    /// swipe already moved to another photo (one photo per swipe).
+    @State private var swipeDistance: CGFloat = 0
+    @State private var swipeDone = false
+
+    /// How far (in points) a swipe goes before it moves to another photo.
+    private static let swipeThreshold: CGFloat = 40
 
     /// nil = at Fit or Cover size; otherwise 100 = one image pixel per screen pixel.
     private var zoomPercent: Double? { model.zoomPercent }
@@ -257,10 +283,12 @@ private struct PhotoCanvas: View {
                     ProgressView().frame(width: fitRect.width, height: fitRect.height).offset(y: fitRect.minY)
                 }
             }
-            .opacity(photo.isRejected ? 0.35 : 1)
         }
         .clipped()
         .background { BlurredBackdrop(image: FilmstripView.cachedThumbnail(for: url, scale: displayScale) ?? screenImage) }
+        // A rejected photo is shown in black and white (backdrop included), but in full, so it can
+        // be judged again. The grid and the filmstrip dim it instead.
+        .grayscale(photo.isRejected ? 1 : 0)
         .contentShape(.rect)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { viewSize = $0 }
         .ignoresSafeArea(.container, edges: .top)  // reach up under the toolbar
@@ -273,7 +301,7 @@ private struct PhotoCanvas: View {
             // A local monitor sees every scroll event in the app before any view does. Returning
             // nil swallows the event (we panned); returning it lets it through (e.g. to the filmstrip).
             scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-                pan(by: event) ? nil : event
+                pan(by: event) || swipe(by: event) ? nil : event
             }
         }
         .onDisappear {
@@ -304,6 +332,35 @@ private struct PhotoCanvas: View {
         origin = clamped(CGPoint(x: origin.x + event.scrollingDeltaX * speed,
                                  y: origin.y + event.scrollingDeltaY * speed),
                          size: zoomedSize(image, percent: percent))
+        return true
+    }
+
+    /// A two-finger swipe over a photo that isn't zoomed: fingers to the left = the next photo, to
+    /// the right = the previous one, like Photos. Returns true if the event was part of a swipe.
+    private func swipe(by event: NSEvent) -> Bool {
+        guard zoomPercent == nil, let mouse, fitRect.contains(mouse),  // not over the filmstrip
+              event.hasPreciseScrollingDeltas  // a trackpad (or Magic Mouse), not a scroll wheel
+        else { return false }
+        // The trackpad keeps sending "momentum" events after the fingers lift: swallow them, so one
+        // swipe moves one photo.
+        if !event.momentumPhase.isEmpty { return true }
+        switch event.phase {
+        case .began:
+            swipeDistance = 0
+            swipeDone = false
+        case .changed:
+            // Mostly vertical scrolling isn't a swipe.
+            guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return true }
+            // With natural scrolling the deltas follow the fingers; without it they're reversed.
+            let fingers = event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX
+            swipeDistance += fingers
+            if !swipeDone && abs(swipeDistance) > Self.swipeThreshold {
+                swipeDone = true
+                model.step(by: swipeDistance < 0 ? 1 : -1)
+            }
+        default:
+            break
+        }
         return true
     }
 
@@ -483,7 +540,7 @@ struct FilmstripView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
 
-    static let cellSize: CGFloat = 64
+    static let cellSize: CGFloat = 96
     /// The whole bar including its outer padding; the photo view keeps a fitted photo above it.
     static let barHeight: CGFloat = cellSize + 12 + 20
 
@@ -509,6 +566,7 @@ struct FilmstripView: View {
                             .id(photo.id)
                             .draggable(url)
                             .contextMenu {
+                                Button("Open in Editor") { model.openInEditor([photo]) }
                                 Button("Show in Finder") { model.showInFinder([photo]) }
                             }
                             .onTapGesture { model.select(photo.id) }
@@ -555,8 +613,8 @@ private struct FilmstripCell: View {
         .opacity(photo.isRejected ? 0.35 : 1)
         .overlay(alignment: .bottomLeading) {
             MarkIcon(photo: photo, onPhoto: true)
-                .font(.system(size: 10, weight: .semibold))
-                .padding(4)
+                .font(.system(size: 12, weight: .semibold))
+                .padding(5)
         }
         .overlay {
             if isCurrent {

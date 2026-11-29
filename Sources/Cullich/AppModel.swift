@@ -280,6 +280,13 @@ final class AppModel {
         NSWorkspace.shared.activateFileViewerSelecting(files)
     }
 
+    /// ⌘E: opens the photos in the app macOS associates with their files (set it per file type in
+    /// Finder's Get Info → Open with → Change All, e.g. Pixelmator Pro for RAF): the RAW when there
+    /// is one, otherwise the JPG. Cullich itself never changes the files.
+    func openInEditor(_ photos: [PhotoGroup]) {
+        for photo in photos { NSWorkspace.shared.open(photo.editURL) }
+    }
+
     /// ⇧⌘R: the selected photos in Finder, or the folder itself when nothing is selected.
     func showSelectionInFinder() {
         if !targetPhotos.isEmpty {
@@ -423,17 +430,24 @@ final class AppModel {
 
     // MARK: Private: loading
 
+    /// Lists the selected folder. In the photo view (another folder picked in the sidebar while it's
+    /// shown), it stays in the photo view and opens the folder's first photo, unless the folder has
+    /// none (e.g. a year folder), which goes back to the grid with its subfolder tiles.
     private func loadPhotos() {
         loadTask?.cancel()
         let restoreID = pendingPhotoID
         pendingPhotoID = nil
+        let staysInPhotoView = isViewingPhoto
+        guard let folder = selectedFolderURL else {
+            photos = []
+            viewMode = gridMode
+            return
+        }
+        isLoading = true  // before `photos`, so rebuildVisible doesn't leave the photo view meanwhile
+        isReadingDates = true
         photos = []
         selectedPhotoID = nil
         selectedIDs = []
-        viewMode = gridMode
-        guard let folder = selectedFolderURL else { return }
-        isLoading = true
-        isReadingDates = true
 
         // A Task created here runs on the main actor; the `await`ed scanner functions are
         // `@concurrent`, so the slow work happens on background threads.
@@ -444,6 +458,7 @@ final class AppModel {
             photos = byName
             isLoading = false
             if let restored = visiblePhotos.first(where: { $0.id == restoreID }) { select(restored.id) }
+            if staysInPhotoView && visiblePhotos.isEmpty { viewMode = gridMode }
             orderVersion += 1
 
             // 2. Read all EXIF dates in parallel, then re-sort once.
@@ -457,6 +472,8 @@ final class AppModel {
                 photo.captureDate = dated.captureDate
                 return photo
             }
+            // The first photo by date, so it's picked only now that they're sorted.
+            if isViewingPhoto && selectedPhotoID == nil, let first = visiblePhotos.first { select(first.id) }
             orderVersion += 1
         }
     }
@@ -475,7 +492,7 @@ final class AppModel {
         if let current = selectedPhotoID, visibleIDs.contains(current) { return }
         if visiblePhotos.isEmpty {
             selectedPhotoID = nil
-            if isViewingPhoto { viewMode = gridMode }
+            if isViewingPhoto && !isLoading { viewMode = gridMode }
         } else if let oldIndex {
             select(visiblePhotos[min(oldIndex, visiblePhotos.count - 1)].id)
         } else {

@@ -18,7 +18,7 @@ The camera shoots RAW+JPG, so every photo is two files: `DSCF1234.JPG` + `DSCF12
 
 ### Photo = group of files
 - Group files in the same folder by **base name, matched case-insensitively**. One group = one photo in the UI.
-  - Preview formats: `jpg`, `jpeg`, `heic`
+  - Preview formats: `jpg`, `jpeg`, `heic`, `heif`. HEIC behaves exactly like JPG.
   - RAW formats of all well-known brands: `raf`, `cr2`, `cr3`, `nef`, `arw`, `orf`, `rw2`, `dng`, `pef` and more (the full list is `PhotoFormats.raw`). Jan's cameras use `raf` and `cr2`.
   - Everything else is ignored.
 - A group is **JPG**, **RAW** or **JPG+RAW**. Show this as a small badge with the real extension (`JPG`, `RAF`, `JPG+RAF`, `HEIC`).
@@ -30,7 +30,7 @@ The camera shoots RAW+JPG, so every photo is two files: `DSCF1234.JPG` + `DSCF12
 
 ### Reject = move to `_rejected/`
 - Rejecting **immediately moves every file in the group** into `<folder>/_rejected/`, creating the folder if needed. Rejecting also removes the Favorite tag.
-- The app shows the folder's photos and its `_rejected/` photos **together in one sorted list**. Rejected photos stay in place, dimmed with a reject badge, so the grid doesn't jump.
+- The app shows the folder's photos and its `_rejected/` photos **together in one sorted list**. Rejected photos stay in place, dimmed with a reject badge, so the grid doesn't jump. The single-photo view shows a rejected photo in full but in black and white (backdrop included), so it can still be judged.
 - Un-rejecting moves the files back.
 - If a name collides, add a suffix (`DSCF1234 (2).JPG`). **Never overwrite.**
 - Jan empties `_rejected/` manually in Finder.
@@ -62,18 +62,20 @@ A folder has three **view modes**, picked with a segmented control in the middle
     - **Compact** mode: square crops, tightly packed, no name row; only the heart or reject mark, small and white in the corner over the photo (like Photos).
     - A folder's subfolders (never `_rejected/`) show as clickable tiles **before** its photos, like Finder. If a folder has no photos of its own (e.g. a year folder), it shows only the tiles.
   - **Footer (glass)**: counts on the left (`480 photos · 32 ♥ · 51 rejected`) and a **thumbnail size slider** on the right.
-- **Toolbar** (labels are icons with tooltips):
+- **Toolbar** (labels are icons with tooltips), laid out the same in every view mode: the view-mode control in the middle, then on the right **one glass pill with the app options** (filter and Show RAW) and **a second pill with the current mode's options** (Grid and Compact: group by day; Photo: size, info, filmstrip, Open in Editor).
   - View mode: *Grid* / *Compact* / *Photo*.
   - Filter: one icon without a circle that opens a menu (tinted with the accent colour while a filter is on): *All* / *Favorites* / *Unmarked* / *Rejected*, also in Photo mode. *All* shows rejected photos dimmed. When a marked photo stops matching the filter, it disappears and the next photo is selected.
   - Group by day toggle. Day sections have headers like "Saturday 14 November 2026 · 212 photos".
   - Show RAW toggle (`R`), also in Photo mode. It applies everywhere (grid, filmstrip, photo, copy, drag) until switched off; not persisted. The photo view's subtitle shows `RAF shown` while the RAW is shown.
+- Picking another folder in the sidebar while in Photo mode stays in Photo mode (sidebar and toolbar stay as they are) and shows that folder's first photo; a folder without photos of its own goes back to the grid.
 - **Selection**: click, Cmd+click, Shift+click, Cmd+A. Favorite, reject, copy and drag act on the whole selection. Opening a folder selects nothing; the first arrow key selects the first photo, and Space opens it. (At launch, the last selected photo is restored.)
 - Resizing the window or thumbnails **never** changes the order and keeps the selected photo in view.
 
 ### Single-photo view
 The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode control. It's meant for full screen (Cmd+Ctrl+F) and works in a window too. It shows (and marks) only the current photo.
-- Behind the photo, the whole window shows a **heavily blurred copy of it**, toned towards the window background colour (darker in dark mode, lighter in light mode), so the surroundings share the photo's colours instead of contrasting with it. The sidebar hides when it opens (the sidebar button still shows it). Toolbar: the shared view-mode, filter and RAW items; the size button (`Cover` / `Fit` / `137%`, see Zoom); Info and Filmstrip toggles. No full-screen button: the green window button is enough. Toolbar labels are icons only, with no Icon/Text customisation menu. The window title is the photo's name with `123 / 480` as the subtitle, plus `♥ Favorite` or `Rejected`, plus the type badge (`JPG+RAF`).
-- **Filmstrip along the bottom (glass)**, floating at the bottom of the window. A fitted photo sits between the toolbar and the filmstrip, never under them: a row of thumbnails with the current one highlighted, kept centred as you move. Click to jump. `T` hides or shows it.
+- Behind the photo, the whole window shows a **heavily blurred copy of it**, toned towards the window background colour (darker in dark mode, lighter in light mode), so the surroundings share the photo's colours instead of contrasting with it. The sidebar hides when it opens (the sidebar button still shows it). Toolbar: the shared view-mode, filter and RAW items; the size button (a magnifying glass with `Cover` / `Fit` / `137%`, see Zoom); Info and Filmstrip toggles; Open in Editor. No full-screen button: the green window button is enough. Toolbar labels are icons only, with no Icon/Text customisation menu. The title is the photo's name with `123 / 480` as the subtitle, plus `♥ Favorite` or `Rejected`, plus the type badge (`JPG+RAF`); it sits in a glass bubble on the left of the toolbar, since plain text can't be read over a Cover photo.
+- **Filmstrip along the bottom (glass)**, floating at the bottom of the window. A fitted photo sits between the toolbar and the filmstrip, never under them: a row of 96 pt thumbnails with the current one highlighted, kept centred as you move. Click to jump. `T` hides or shows it.
+- **Swipe**: a two-finger swipe left or right on the trackpad (over a photo that isn't zoomed) goes to the next or previous photo, one photo per swipe.
 - **Size**: a photo that isn't zoomed is shown at **Cover** size (the whole photo in the whole window, under the glass toolbar and filmstrip; the default) or **Fit** size (the whole photo between the toolbar and the filmstrip). The size button in the toolbar opens a popover with a Fit / Cover segmented control and a zoom slider. Fit or Cover is remembered (`UserDefaults`); the zoom resets on every photo.
 - **Zoom**: moving the slider (from the Fit or Cover size up to 400%, around the middle), pinching on the trackpad (around the fingers) or `Z` (100%, where the mouse is; again = back to Fit or Cover) zooms in; while zoomed, neither Fit nor Cover is selected. Picking Fit or Cover, or zooming back down to it, ends the zoom. Pan with a two-finger scroll or a drag; every edge of the photo can be panned into clear view. The size or level shows in the toolbar. A zoomed photo fills the whole window, running under the glass toolbar (which has no background in this view) and the filmstrip.
 - **Info overlay** (`I`): file names, capture date and time, camera, shutter speed, aperture, ISO, focal length, and position (`123 / 480`).
@@ -91,6 +93,7 @@ The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode 
 | `R` | show the RAW instead of the JPG for a JPG+RAW photo, and back |
 | `Z` / `I` / `T` | zoom (100% ↔ Fit or Cover) / info / filmstrip |
 | Cmd+C | copy the selected photos |
+| Cmd+E | open in editor (see below) |
 | Cmd+Z / Cmd+Shift+Z | undo / redo |
 | Cmd+↑ | go to the parent folder, like Finder (stops at `~/Pictures`) |
 | Shift+Cmd+R | show the selected photos (all their files) in Finder, or the folder when nothing is selected |
@@ -99,6 +102,7 @@ The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode 
 
 ### Copy & drag
 - **Show in Finder**: Shift+Cmd+R, or right-click a photo (grid, filmstrip, single photo) or a sidebar folder.
+- **Open in Editor**: Cmd+E, the toolbar button in Photo mode, or right-click a photo. Opens the RAW (or the JPG when there's no RAW) in the app macOS associates with that file type, whatever `R` shows. Jan sets Pixelmator Pro as the default app for RAWs in Finder (Get Info → Open with → Change All).
 - **Cmd+C** puts the selected photos on the pasteboard as **file URLs** (`NSPasteboard.writeObjects([NSURL])`), so pasting works in Finder, Messages, Mail and Slack.
 - **Drag** from the grid, the filmstrip or the single-photo view to Finder and other apps, including several photos at once.
 - Both take the **displayed file**: the JPG by default, or the RAW when `R` is switched on.
@@ -106,8 +110,9 @@ The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode 
 ## Display
 
 - **Show the JPG** (or HEIC) by default. RAW-only photos show the RAW.
-- RAWs are **really rendered** with `CIRAWFilter` at default settings (scaled inside the filter to the displayed size), everywhere: thumbnails, filmstrip and the single-photo view. The camera's embedded preview is not used, because it has the camera's picture style (film simulation) baked in, so it looks just like the JPG. If Core Image can't render a RAW, fall back to ImageIO.
-  - Speed check (Nov 2026, 26 MP RAF): ≈ 150 ms per thumbnail, ≈ 270 ms at screen size (hidden by the ±5 preload).
+- In the **single-photo view**, RAWs are **really rendered** with `CIRAWFilter` at default settings (scaled inside the filter to the displayed size). The camera's embedded preview has the camera's picture style (film simulation) baked in, so it looks just like the JPG. If Core Image can't render a RAW, fall back to ImageIO.
+- **Grid, compact grid and filmstrip** thumbnails of RAWs use the camera's **embedded preview** (ImageIO), because rendering is too slow for a grid.
+  - Speed check (Nov 2026, 26 MP RAF): rendering ≈ 150 ms per thumbnail and ≈ 270 ms at screen size (hidden by the ±5 preload); the embedded preview ≈ 25–40 ms per thumbnail.
 - Respect EXIF orientation (`kCGImageSourceCreateThumbnailWithTransform`).
 
 ## Ordering by capture time
@@ -154,7 +159,7 @@ cullich/
   Resources/
     Info.plist
     AppIcon.icns
-  SamplePictures/     # CC0 test photos, see CREDITS.md
+  SamplePictures/     # test photos (Jan's own JPGs, CC0 RAWs), see CREDITS.md
 ```
 
 - Not sandboxed. macOS asks once for access to `~/Pictures`, and that's fine.
@@ -170,7 +175,7 @@ cullich/
   - reject and un-reject, name collisions, rollback on failure
 - Generate test JPEGs with `CGImageDestination` in temporary folders. Use stand-in files for RAWs; grouping doesn't need real RAW data.
 - Real photos in `~/Pictures` may be used **read-only** (scanning, dates, thumbnails, speed). **Never tag, move or reject anything in `~/Pictures` during development.**
-- `SamplePictures/` holds a few CC0 photos laid out like `~/Pictures` (sources in its `CREDITS.md`), including a folder with both photos and a subfolder, a real JPG+RAF pair and a RAW-only CR2. `scripts/run-sample.sh` opens the app on a fresh temporary copy of it (via the `CULLICH_PICTURES` environment variable, for development only) and generates `2024/big-shoot` (40 photos, from APFS clones) in that copy; use that to try marking and scrolling. Tests may read `SamplePictures/` but never change it.
+- `SamplePictures/` holds a few test photos laid out like `~/Pictures` (Jan's own landscape JPGs, scaled down to 2400 px, and CC0 RAWs; see its `CREDITS.md`), including a folder with both photos and a subfolder, a real JPG+RAF pair and a RAW-only CR2. `scripts/run-sample.sh` opens the app on a fresh temporary copy of it (via the `CULLICH_PICTURES` environment variable, for development only) and generates `2024/big-shoot` (40 photos, from APFS clones) in that copy; use that to try marking and scrolling. Tests may read `SamplePictures/` but never change it. A sample run gets a blue Dock icon (the orange one hue-rotated at runtime), so it can't be mistaken for the real app.
 - Before saying something works: build it, run the tests, and launch the app.
 - Jan is an experienced React developer but new to Swift. Keep the code plain and readable, and add a short comment where a Swift or AppKit choice isn't obvious.
 - Initialise a git repository at the start. Make one commit per milestone, as soon as it's built, tested and launched. Fixes to a milestone that isn't committed yet go into that milestone's commit.

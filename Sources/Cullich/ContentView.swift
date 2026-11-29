@@ -19,7 +19,10 @@ struct ContentView: View {
                 FolderView()
             }
         }
-        .task { await model.start() }
+        .task {
+            SampleRunIcon.applyIfNeeded()
+            await model.start()
+        }
         .onChange(of: model.isViewingPhoto) {
             columnVisibility = model.isViewingPhoto ? .detailOnly : .all
         }
@@ -67,7 +70,8 @@ private struct FolderView: View {
         .navigationTitle(model.selectedFolder?.name ?? "Cullich")
         .toolbar {
             ViewModeToolbar(model: model)
-            ToolbarItem {
+            // The second pill: options of this view mode.
+            ToolbarItemGroup {
                 Toggle("Group by Day", systemImage: "calendar", isOn: $model.groupByDay)
                     .help("Group by day")
             }
@@ -75,7 +79,8 @@ private struct FolderView: View {
     }
 }
 
-/// Toolbar items shared by all view modes: the mode itself, the filter and the RAW toggle.
+/// Toolbar items shared by all view modes: the mode in the middle, then one pill with the filter
+/// and the RAW toggle. Each view mode adds a second pill with its own options after it.
 struct ViewModeToolbar: ToolbarContent {
     @Bindable var model: AppModel
 
@@ -91,7 +96,8 @@ struct ViewModeToolbar: ToolbarContent {
             .help("Grid, compact grid, or one photo (Space)")
             .disabled(model.visiblePhotos.isEmpty)
         }
-        ToolbarItem {
+        // Items in one ToolbarItemGroup share one glass pill.
+        ToolbarItemGroup {
             // One icon that opens a menu; tinted while a filter other than All is on.
             Menu {
                 Picker("Filter", selection: $model.filter) {
@@ -104,12 +110,13 @@ struct ViewModeToolbar: ToolbarContent {
             } label: {
                 Label { Text("Filter") } icon: { Image(nsImage: filterIcon) }
             }
+            .menuIndicator(.hidden)
             .help("Filter: all photos, favorites, unmarked or rejected")
-        }
-        ToolbarItem {
             Toggle("Show RAW", systemImage: "r.square", isOn: $model.showsRaw)
                 .help("Show, copy and drag the RAW instead of the JPG (R)")
         }
+        // A gap, so the view mode's own options get a pill of their own.
+        ToolbarSpacer(.fixed)
     }
 
     /// The filter icon, in the accent colour while a filter other than All is on (the symbol has no
