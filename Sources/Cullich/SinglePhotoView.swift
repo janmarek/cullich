@@ -85,14 +85,15 @@ struct SinglePhotoToolbar: ToolbarContent {
     @State private var showsZoomPanel = false
 
     var body: some ToolbarContent {
-        // The photo's name and subtitle on glass, where the window title would be.
+        // The photo's name and subtitle on one line of glass, where the window title would be:
+        // the same height as the other pills.
         ToolbarItem(placement: .navigation) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(model.selectedPhoto?.baseName ?? "").font(.headline)
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+            HStack(spacing: 8) {
+                Text(model.selectedPhoto?.baseName ?? "").fontWeight(.semibold)
+                Text(subtitle).foregroundStyle(.secondary).monospacedDigit()
             }
             .lineLimit(1)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 14)
         }
         ViewModeToolbar(model: model)
         // The second pill: options of the photo view.
