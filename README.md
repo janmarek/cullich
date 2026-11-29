@@ -1,0 +1,80 @@
+# Cullich
+
+A small native macOS app for **culling photos**. Browse the shoots in `~/Pictures`, flick through them fast, mark favorites and rejects, then copy or drag the good ones wherever they need to go.
+
+It's not an editor and not a catalog. **All state lives in the filesystem**, so Finder sees exactly what the app does:
+
+- **Favorite** = the Finder tag `Favorite` (Spotlight can find it too). The file's other tags are kept.
+- **Reject** = the files are moved into a `_rejected/` folder next to them. Nothing is ever deleted; you empty `_rejected/` yourself in Finder.
+
+## Why
+
+Cameras that shoot RAW+JPG produce two files per photo (`DSCF1234.JPG` + `DSCF1234.RAF`). Finder shows them as two items and sorts them unreliably. Cullich groups them into one photo, sorts by capture time and keeps the grid stable while you work.
+
+## Features
+
+- Sidebar with the folder tree of `~/Pictures` (year folders newest first).
+- Grid, compact grid and single-photo views, with a thumbnail size slider and optional grouping by day.
+- JPG, HEIC and RAW (`RAF`, `CR2`, `CR3`, `NEF`, `ARW`, `DNG`, …) grouped by base name, with a type badge (`JPG+RAF`).
+- RAWs are really rendered with Core Image, not shown via the camera's embedded preview. Press `R` to see the RAW instead of the JPG.
+- Single-photo view on a neutral gray background, with a filmstrip, pinch zoom up to 400 %, an EXIF info overlay and ±5 photos preloaded.
+- Filters: All / Favorites / Unmarked / Rejected.
+- Undo and redo for every mark.
+- Copy (Cmd+C) or drag photos to Finder, Messages, Mail, Slack and other apps.
+- Liquid Glass UI; follows the system light or dark appearance.
+
+## Keyboard
+
+| Key | Action |
+|---|---|
+| ← → (↑ ↓ in the grid) | Move between photos |
+| Space / Enter / Esc | Open the single-photo view / back to the grid |
+| `P` or `.` | Toggle favorite |
+| `X` | Toggle reject |
+| `U` | Unmark |
+| `R` | Show the RAW instead of the JPG |
+| `Z` / `I` / `T` | Zoom / info / filmstrip |
+| Cmd+C | Copy the selected photos |
+| Cmd+Z / Cmd+Shift+Z | Undo / redo |
+| Cmd+↑ | Parent folder |
+| Cmd+R | Reload the current folder |
+| Shift+Cmd+R | Show in Finder |
+
+## Requirements
+
+- macOS 26 or later
+- Xcode with Swift 6.2 or later (only to build it)
+
+## Build and run
+
+No Xcode project and no dependencies, just Swift Package Manager:
+
+```sh
+swift build                                 # debug build
+swift test                                  # unit tests for CullichCore
+scripts/build-app.sh && open build/Cullich.app
+scripts/install.sh                          # build and copy to /Applications
+```
+
+The app isn't sandboxed. macOS asks once for access to `~/Pictures`.
+
+### Trying it safely
+
+```sh
+scripts/run-sample.sh
+```
+
+This opens the app on a fresh temporary copy of `SamplePictures/` instead of `~/Pictures`, so you can favorite and reject freely. The sample photos are CC0; see [SamplePictures/CREDITS.md](SamplePictures/CREDITS.md).
+
+## Project layout
+
+```
+Sources/CullichCore/   scanning, grouping, capture dates, tags and moves (no UI, unit-tested)
+Sources/Cullich/       the SwiftUI app
+Tests/                 unit tests
+scripts/               build, install, sample run and icon scripts
+Resources/             Info.plist and app icon
+SamplePictures/        CC0 test photos
+```
+
+All file operations (tagging and moving) live in `Sources/CullichCore/FileOperations.swift`. A photo's files always move together, and a move that fails halfway is rolled back. Nothing is ever overwritten: name collisions get a suffix like `DSCF1234 (2).JPG`.
