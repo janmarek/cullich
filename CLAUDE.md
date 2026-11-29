@@ -30,7 +30,7 @@ The camera shoots RAW+JPG, so every photo is two files: `DSCF1234.JPG` + `DSCF12
 
 ### Reject = move to `_rejected/`
 - Rejecting **immediately moves every file in the group** into `<folder>/_rejected/`, creating the folder if needed. Rejecting also removes the Favorite tag.
-- The app shows the folder's photos and its `_rejected/` photos **together in one sorted list**. Rejected photos stay in place, dimmed with a reject badge, so the grid doesn't jump. The single-photo view shows a rejected photo in full but in black and white (backdrop included), so it can still be judged.
+- The app shows the folder's photos and its `_rejected/` photos **together in one sorted list**. Rejected photos stay in place, dimmed with a reject badge, so the grid doesn't jump. The single-photo view shows a rejected photo like any other (its title says `Rejected`; the filmstrip dims it like the grid).
 - Un-rejecting moves the files back.
 - If a name collides, add a suffix (`DSCF1234 (2).JPG`). **Never overwrite.**
 - Jan empties `_rejected/` manually in Finder.

@@ -285,9 +285,8 @@ private struct PhotoCanvas: View {
         }
         .clipped()
         .background { BlurredBackdrop(image: FilmstripView.cachedThumbnail(for: url, scale: displayScale) ?? screenImage) }
-        // A rejected photo is shown in black and white (backdrop included), but in full, so it can
-        // be judged again. The grid and the filmstrip dim it instead.
-        .grayscale(photo.isRejected ? 1 : 0)
+        // A rejected photo shows like any other, so it can be judged again; the title says
+        // "Rejected", and the grid and filmstrip dim it.
         .contentShape(.rect)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { viewSize = $0 }
         .ignoresSafeArea(.container, edges: .top)  // reach up under the toolbar
