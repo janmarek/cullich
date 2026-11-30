@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import CullichCore
 
 struct ScannerTests {

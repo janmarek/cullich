@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import CullichCore
 
 struct DateTests {
@@ -12,7 +13,8 @@ struct DateTests {
 
     @Test func readsDateTimeOriginalThenDigitizedFromJpeg() throws {
         let temp = try TempFolder()
-        let original = try temp.jpeg("a.jpg", original: "2026:11:14 10:00:00", subsec: "5", digitized: "2020:01:01 00:00:00")
+        let original = try temp.jpeg(
+            "a.jpg", original: "2026:11:14 10:00:00", subsec: "5", digitized: "2020:01:01 00:00:00")
         let digitizedOnly = try temp.jpeg("b.jpg", digitized: "2021:02:03 04:05:06")
         let none = try temp.jpeg("c.jpg")
 
@@ -35,9 +37,10 @@ struct DateTests {
 
     @Test func sortsByDateThenNaturalName() {
         func group(_ name: String, _ date: Date?, rejected: Bool = false) -> PhotoGroup {
-            PhotoGroup(id: name + "\(rejected)", baseName: name, files: [URL(fileURLWithPath: "/\(name).jpg")],
-                       previewURL: URL(fileURLWithPath: "/\(name).jpg"), rawURL: nil,
-                       isRejected: rejected, isFavorite: false, creationDate: nil, captureDate: date)
+            PhotoGroup(
+                id: name + "\(rejected)", baseName: name, files: [URL(fileURLWithPath: "/\(name).jpg")],
+                previewURL: URL(fileURLWithPath: "/\(name).jpg"), rawURL: nil,
+                isRejected: rejected, isFavorite: false, creationDate: nil, captureDate: date)
         }
         let noon = localDate(2026, 11, 14, 12)
         let input = [
@@ -54,12 +57,15 @@ struct DateTests {
 
     @Test func daySectionsAndTitles() {
         func group(_ name: String, _ date: Date) -> PhotoGroup {
-            PhotoGroup(id: name, baseName: name, files: [URL(fileURLWithPath: "/\(name).jpg")],
-                       previewURL: nil, rawURL: nil, isRejected: false, isFavorite: false,
-                       creationDate: nil, captureDate: date)
+            PhotoGroup(
+                id: name, baseName: name, files: [URL(fileURLWithPath: "/\(name).jpg")],
+                previewURL: nil, rawURL: nil, isRejected: false, isFavorite: false,
+                creationDate: nil, captureDate: date)
         }
-        let groups = [group("a", localDate(2026, 11, 14, 9)), group("b", localDate(2026, 11, 14, 23)),
-                      group("c", localDate(2026, 11, 15, 1))]
+        let groups = [
+            group("a", localDate(2026, 11, 14, 9)), group("b", localDate(2026, 11, 14, 23)),
+            group("c", localDate(2026, 11, 15, 1)),
+        ]
 
         let sections = DaySections.make(groups, byDay: true)
         #expect(sections.map(\.photos.count) == [2, 1])

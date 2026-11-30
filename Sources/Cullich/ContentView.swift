@@ -55,8 +55,9 @@ private struct FolderView: View {
                         ContentUnavailableView("No Photos", systemImage: "photo.on.rectangle")
                     }
                 } else if model.visiblePhotos.isEmpty {
-                    ContentUnavailableView("No Matching Photos", systemImage: "line.3.horizontal.decrease",
-                                           description: Text("Choose All in the filter to see every photo."))
+                    ContentUnavailableView(
+                        "No Matching Photos", systemImage: "line.3.horizontal.decrease",
+                        description: Text("Choose All in the filter to see every photo."))
                 } else {
                     PhotoGridView()
                 }
@@ -108,7 +109,11 @@ struct ViewModeToolbar: ToolbarContent {
                 }
                 .pickerStyle(.inline)
             } label: {
-                Label { Text("Filter") } icon: { Image(nsImage: filterIcon) }
+                Label {
+                    Text("Filter")
+                } icon: {
+                    Image(nsImage: filterIcon)
+                }
             }
             .menuIndicator(.hidden)
             .help("Filter: all photos, favorites, unmarked or rejected")

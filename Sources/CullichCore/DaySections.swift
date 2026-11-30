@@ -20,8 +20,10 @@ public enum DaySections {
 
         func flush() {
             guard let day = currentDay, !bucket.isEmpty else { return }
-            sections.append(PhotoSection(id: day.map { "\($0.timeIntervalSince1970)" } ?? "unknown",
-                                         title: title(for: day, count: bucket.count), photos: bucket))
+            sections.append(
+                PhotoSection(
+                    id: day.map { "\($0.timeIntervalSince1970)" } ?? "unknown",
+                    title: title(for: day, count: bucket.count), photos: bucket))
         }
 
         for group in groups {

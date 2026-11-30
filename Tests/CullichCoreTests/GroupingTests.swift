@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import CullichCore
 
 struct GroupingTests {
@@ -25,7 +26,8 @@ struct GroupingTests {
 
     @Test func otherBrandsRawsPairToo() {
         let groups = PhotoGrouping.groups(
-            from: files("DSC_1.JPG", "DSC_1.NEF", "DSC01.ARW", "IMG_2.jpg", "IMG_2.CR3", "IMG_3.DNG", "P4.RW2", "P5.ORF"),
+            from: files(
+                "DSC_1.JPG", "DSC_1.NEF", "DSC01.ARW", "IMG_2.jpg", "IMG_2.CR3", "IMG_3.DNG", "P4.RW2", "P5.ORF"),
             isRejected: false)
         #expect(groups.map(\.badge).sorted() == ["ARW", "DNG", "JPG+CR3", "JPG+NEF", "ORF", "RW2"])
     }
@@ -49,8 +51,9 @@ struct GroupingTests {
     }
 
     @Test func namesWithDotsUseOnlyTheLastExtension() {
-        let groups = PhotoGrouping.groups(from: files("trip.day1.001.jpg", "trip.day1.001.RAF", "trip.day1.002.jpg"),
-                                          isRejected: false)
+        let groups = PhotoGrouping.groups(
+            from: files("trip.day1.001.jpg", "trip.day1.001.RAF", "trip.day1.002.jpg"),
+            isRejected: false)
         #expect(groups.map(\.baseName) == ["trip.day1.001", "trip.day1.002"])
         #expect(groups[0].badge == "JPG+RAF")
     }
@@ -75,13 +78,17 @@ struct GroupingTests {
 
 struct DisplayFileTests {
     @Test func rawToggleOnlyChangesJpgPlusRaw() {
-        let jpg = URL(fileURLWithPath: "/p/a.JPG"), raf = URL(fileURLWithPath: "/p/a.RAF")
-        let both = PhotoGroup(id: "a", baseName: "a", files: [jpg, raf], previewURL: jpg, rawURL: raf,
-                              isRejected: false, isFavorite: false, creationDate: nil)
-        let jpgOnly = PhotoGroup(id: "b", baseName: "a", files: [jpg], previewURL: jpg, rawURL: nil,
-                                 isRejected: false, isFavorite: false, creationDate: nil)
-        let rawOnly = PhotoGroup(id: "c", baseName: "a", files: [raf], previewURL: nil, rawURL: raf,
-                                 isRejected: false, isFavorite: false, creationDate: nil)
+        let jpg = URL(fileURLWithPath: "/p/a.JPG")
+        let raf = URL(fileURLWithPath: "/p/a.RAF")
+        let both = PhotoGroup(
+            id: "a", baseName: "a", files: [jpg, raf], previewURL: jpg, rawURL: raf,
+            isRejected: false, isFavorite: false, creationDate: nil)
+        let jpgOnly = PhotoGroup(
+            id: "b", baseName: "a", files: [jpg], previewURL: jpg, rawURL: nil,
+            isRejected: false, isFavorite: false, creationDate: nil)
+        let rawOnly = PhotoGroup(
+            id: "c", baseName: "a", files: [raf], previewURL: nil, rawURL: raf,
+            isRejected: false, isFavorite: false, creationDate: nil)
         #expect(both.displayURL(showingRaw: false) == jpg)
         #expect(both.displayURL(showingRaw: true) == raf)
         #expect(jpgOnly.displayURL(showingRaw: true) == jpg)
@@ -92,12 +99,15 @@ struct DisplayFileTests {
 struct FilterTests {
     @Test func filtersByMark() {
         func photo(_ name: String, favorite: Bool = false, rejected: Bool = false) -> PhotoGroup {
-            PhotoGroup(id: name, baseName: name, files: [URL(fileURLWithPath: "/p/\(name).jpg")], previewURL: nil,
-                       rawURL: nil, isRejected: rejected, isFavorite: favorite, creationDate: nil)
+            PhotoGroup(
+                id: name, baseName: name, files: [URL(fileURLWithPath: "/p/\(name).jpg")], previewURL: nil,
+                rawURL: nil, isRejected: rejected, isFavorite: favorite, creationDate: nil)
         }
         // A rejected file that still has the Favorite tag (set in Finder) counts as rejected.
-        let photos = [photo("a"), photo("b", favorite: true), photo("c", rejected: true),
-                      photo("d", favorite: true, rejected: true)]
+        let photos = [
+            photo("a"), photo("b", favorite: true), photo("c", rejected: true),
+            photo("d", favorite: true, rejected: true),
+        ]
         func names(_ filter: PhotoFilter) -> [String] { photos.filter(filter.matches).map(\.id) }
         #expect(names(.all) == ["a", "b", "c", "d"])
         #expect(names(.favorites) == ["b"])

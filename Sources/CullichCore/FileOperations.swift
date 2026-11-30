@@ -35,7 +35,8 @@ public enum FileOperations {
 
         if shouldBeRejected != group.isRejected {
             let folder = files[0].deletingLastPathComponent()
-            let destination = shouldBeRejected
+            let destination =
+                shouldBeRejected
                 ? folder.appending(path: FolderScanner.rejectedFolderName, directoryHint: .isDirectory)
                 : folder.deletingLastPathComponent()  // out of _rejected/
             moves = try moveTogether(files, to: destination)
@@ -60,7 +61,8 @@ public enum FileOperations {
         do {
             for file in files {
                 let tags = try tagNames(of: file)
-                let newTags = favorite
+                let newTags =
+                    favorite
                     ? (tags.contains(favoriteTag) ? tags : tags + [favoriteTag])
                     : tags.filter { $0 != favoriteTag }
                 guard newTags != tags else { continue }  // already right: don't touch the file
@@ -104,8 +106,10 @@ public enum FileOperations {
                 moved.append((file, destination))
             } catch {
                 moveBack(moved)
-                throw Failure(errorDescription:
-                    "Couldn't move \(file.lastPathComponent) to \(folder.lastPathComponent): \(error.localizedDescription)")
+                throw Failure(
+                    errorDescription:
+                        "Couldn't move \(file.lastPathComponent) to \(folder.lastPathComponent): \(error.localizedDescription)"
+                )
             }
         }
         return moved

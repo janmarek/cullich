@@ -1,6 +1,6 @@
+import AppKit  // NSEvent.modifierFlags
 import CullichCore
 import SwiftUI
-import AppKit  // NSEvent.modifierFlags
 
 /// The thumbnail grid of the selected folder, optionally split into day sections.
 /// Two looks: `.grid` (whole photos with a name row underneath) and `.compact` (square crops, tight).
@@ -44,8 +44,10 @@ struct PhotoGridView: View {
                     Divider()
                         .padding(.horizontal, 16)
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns),
-                          alignment: .leading, spacing: spacing) {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns),
+                    alignment: .leading, spacing: spacing
+                ) {
                     ForEach(model.sections) { section in
                         Section {
                             ForEach(section.photos) { photo in
@@ -67,16 +69,20 @@ struct PhotoGridView: View {
                                 .onTapGesture {
                                     // SwiftUI taps don't carry modifier keys; AppKit knows which are held.
                                     let flags = NSEvent.modifierFlags
-                                    model.click(photo.id, kind: flags.contains(.command) ? .toggle
-                                                : flags.contains(.shift) ? .range : .plain)
+                                    model.click(
+                                        photo.id,
+                                        kind: flags.contains(.command)
+                                            ? .toggle
+                                            : flags.contains(.shift) ? .range : .plain)
                                     isFocused = true
                                 }
                                 // `simultaneous` so the single click above still selects instantly
                                 // instead of waiting to see whether a second click follows.
-                                .simultaneousGesture(TapGesture(count: 2).onEnded {
-                                    model.select(photo.id)
-                                    model.openPhoto()
-                                })
+                                .simultaneousGesture(
+                                    TapGesture(count: 2).onEnded {
+                                        model.select(photo.id)
+                                        model.openPhoto()
+                                    })
                             }
                         } header: {
                             if let title = section.title {
@@ -94,7 +100,11 @@ struct PhotoGridView: View {
                 .dragContainer(for: URL.self, itemID: \.self) { urls in urls }
                 .dragContainerSelection(model.targetPhotos.map { model.displayURL(for: $0) })
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                width = $0
+            }
             // Pinching on the trackpad does the same as the size slider in the footer.
             .simultaneousGesture(
                 MagnifyGesture()
@@ -112,12 +122,13 @@ struct PhotoGridView: View {
             .focusEffectDisabled()
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
                 guard !press.modifiers.contains(.command) else { return .ignored }  // Cmd+↑ = menu
-                let direction: GridNavigation.Direction = switch press.key {
-                case .leftArrow: .left
-                case .rightArrow: .right
-                case .upArrow: .up
-                default: .down
-                }
+                let direction: GridNavigation.Direction =
+                    switch press.key {
+                    case .leftArrow: .left
+                    case .rightArrow: .right
+                    case .upArrow: .up
+                    default: .down
+                    }
                 model.moveSelection(direction, columns: columns)
                 return .handled
             }

@@ -26,7 +26,9 @@ final class ThumbnailStore: @unchecked Sendable {
     func thumbnail(for url: URL, pixelSize: Int) async -> CGImage? {
         if let hit = cached(url, pixelSize: pixelSize) { return hit }
         // RAWs show their embedded preview here: rendering them is too slow for a grid.
-        guard let image = await Thumbnails.make(url: url, maxPixelSize: pixelSize, rendersRaw: false) else { return nil }
+        guard let image = await Thumbnails.make(url: url, maxPixelSize: pixelSize, rendersRaw: false) else {
+            return nil
+        }
         cache.setObject(image, forKey: key(url, pixelSize), cost: image.bytesPerRow * image.height)
         return image
     }

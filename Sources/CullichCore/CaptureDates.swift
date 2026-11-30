@@ -52,16 +52,18 @@ public enum CaptureDates {
     public static func exifDate(of url: URL) -> Date? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any],
-              let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any]
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any],
+            let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any]
         else { return nil }
 
         if let original = exif[kCGImagePropertyExifDateTimeOriginal] as? String,
-           let date = parseExifDate(original, subseconds: exif[kCGImagePropertyExifSubsecTimeOriginal] as? String) {
+            let date = parseExifDate(original, subseconds: exif[kCGImagePropertyExifSubsecTimeOriginal] as? String)
+        {
             return date
         }
         if let digitized = exif[kCGImagePropertyExifDateTimeDigitized] as? String,
-           let date = parseExifDate(digitized, subseconds: exif[kCGImagePropertyExifSubsecTimeDigitized] as? String) {
+            let date = parseExifDate(digitized, subseconds: exif[kCGImagePropertyExifSubsecTimeDigitized] as? String)
+        {
             return date
         }
         return nil
@@ -72,8 +74,9 @@ public enum CaptureDates {
     public static func parseExifDate(_ text: String, subseconds: String? = nil) -> Date? {
         let numbers = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
         guard numbers.count >= 6, numbers[0] > 0 else { return nil }  // cameras write "0000:00:00 …" when unset
-        let components = DateComponents(year: numbers[0], month: numbers[1], day: numbers[2],
-                                        hour: numbers[3], minute: numbers[4], second: numbers[5])
+        let components = DateComponents(
+            year: numbers[0], month: numbers[1], day: numbers[2],
+            hour: numbers[3], minute: numbers[4], second: numbers[5])
         guard let date = Calendar.current.date(from: components) else { return nil }
         let digits = (subseconds ?? "").filter(\.isNumber)
         guard !digits.isEmpty, let fraction = Double("0." + digits) else { return date }

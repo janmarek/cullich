@@ -1,6 +1,7 @@
 import Foundation
 import ImageIO
 import Testing
+
 @testable import CullichCore
 
 struct PhotoInfoTests {
@@ -8,8 +9,10 @@ struct PhotoInfoTests {
         let temp = try TempFolder()
         let url = try temp.jpeg(
             "a.jpg",
-            exif: [kCGImagePropertyExifExposureTime: 0.004, kCGImagePropertyExifFNumber: 2.8,
-                   kCGImagePropertyExifISOSpeedRatings: [400], kCGImagePropertyExifFocalLength: 23.0],
+            exif: [
+                kCGImagePropertyExifExposureTime: 0.004, kCGImagePropertyExifFNumber: 2.8,
+                kCGImagePropertyExifISOSpeedRatings: [400], kCGImagePropertyExifFocalLength: 23.0,
+            ],
             tiff: [kCGImagePropertyTIFFMake: "FUJIFILM", kCGImagePropertyTIFFModel: "X-T5"]
         )
         let info = try #require(PhotoInfo.read(url))

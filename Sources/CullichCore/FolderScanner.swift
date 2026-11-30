@@ -60,8 +60,9 @@ public enum FolderScanner {
     /// Visible, non-package subfolders, excluding `_rejected`.
     static func subfolders(of url: URL) -> [URL] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
-        let items = (try? FileManager.default.contentsOfDirectory(
-            at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+        let items =
+            (try? FileManager.default.contentsOfDirectory(
+                at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
         return items.filter { item in
             guard let values = try? item.resourceValues(forKeys: Set(keys)) else { return false }
             return values.isDirectory == true
@@ -75,7 +76,8 @@ public enum FolderScanner {
     public static func sortFolders(_ nodes: [FolderNode], isRoot: Bool) -> [FolderNode] {
         nodes.sorted { a, b in
             if isRoot {
-                let aYear = isYear(a.name), bYear = isYear(b.name)
+                let aYear = isYear(a.name)
+                let bYear = isYear(b.name)
                 if aYear && bYear { return a.name > b.name }
                 if aYear != bYear { return aYear }
             }
@@ -102,12 +104,13 @@ public enum FolderScanner {
     /// Visible regular files in a folder, with tags and creation dates read in the same pass.
     static func files(in folder: URL) -> [ScannedFile] {
         let keys: [URLResourceKey] = [.isRegularFileKey, .tagNamesKey, .creationDateKey]
-        let items = (try? FileManager.default.contentsOfDirectory(
-            at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+        let items =
+            (try? FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
         return items.compactMap { item in
             guard PhotoFormats.isPhoto(item),
-                  let values = try? item.resourceValues(forKeys: Set(keys)),
-                  values.isRegularFile == true
+                let values = try? item.resourceValues(forKeys: Set(keys)),
+                values.isRegularFile == true
             else { return nil }
             return ScannedFile(url: item, tagNames: values.tagNames ?? [], creationDate: values.creationDate)
         }

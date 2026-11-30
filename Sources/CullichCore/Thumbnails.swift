@@ -23,7 +23,8 @@ public enum Thumbnails {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
         else { return nil }
 
-        let fromImage = PhotoFormats.isRaw(url)
+        let fromImage =
+            PhotoFormats.isRaw(url)
             // "IfAbsent" = use the embedded preview when there is one.
             ? kCGImageSourceCreateThumbnailFromImageIfAbsent
             // "Always" = ignore the tiny 160 px EXIF thumbnail in JPGs and scale the real image.

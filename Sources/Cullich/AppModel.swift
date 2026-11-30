@@ -191,7 +191,8 @@ final class AppModel {
         let folder = savedFolder.flatMap { root.find($0)?.url } ?? root.url
         pendingPhotoID = defaults.string(forKey: Keys.photo)
         reveal(folder)
-        selectedFolderURL = folder    }
+        selectedFolderURL = folder
+    }
 
     /// Cmd+R: re-scan the tree and the current folder, keeping the selection.
     func reload() {
@@ -249,8 +250,9 @@ final class AppModel {
     func moveSelection(_ direction: GridNavigation.Direction, columns: Int) {
         guard !visiblePhotos.isEmpty else { return }
         guard let current = selectedIndex else { return select(visiblePhotos[0].id) }
-        let next = GridNavigation.move(direction, from: current,
-                                       sectionSizes: sections.map(\.photos.count), columns: columns)
+        let next = GridNavigation.move(
+            direction, from: current,
+            sectionSizes: sections.map(\.photos.count), columns: columns)
         select(visiblePhotos[next].id)
     }
 
@@ -424,11 +426,13 @@ final class AppModel {
     private func replace(_ old: PhotoGroup, with new: PhotoGroup) {
         // By id; or, if the folder was reloaded since (ids come from the location then), by file.
         let oldFiles = Set(old.files)
-        guard let index = photos.firstIndex(where: { $0.id == old.id })
-            ?? photos.firstIndex(where: { !oldFiles.isDisjoint(with: $0.files) })
+        guard
+            let index = photos.firstIndex(where: { $0.id == old.id })
+                ?? photos.firstIndex(where: { !oldFiles.isDisjoint(with: $0.files) })
         else { return }  // another folder is showing; the files have still changed on disk
-        photos[index] = new.updated(id: photos[index].id, files: new.files,
-                                    isRejected: new.isRejected, isFavorite: new.isFavorite)
+        photos[index] = new.updated(
+            id: photos[index].id, files: new.files,
+            isRejected: new.isRejected, isFavorite: new.isFavorite)
     }
 
     /// After undo/redo, show the photo that changed, if it's visible.

@@ -16,19 +16,25 @@ struct SinglePhotoView: View {
         // a zoomed one runs underneath it (and under the toolbar).
         ZStack(alignment: .bottom) {
             if let photo = model.selectedPhoto {
-                PhotoCanvas(photo: photo, url: model.displayURL(for: photo),
-                            topInset: toolbarHeight,
-                            bottomInset: model.showsFilmstrip ? FilmstripView.barHeight(model.filmstripCellSize) : 0)
-                    .contextMenu {
-                        Button("Open in Editor") { model.openInEditor([photo]) }
-                        Button("Show in Finder") { model.showInFinder([photo]) }
-                    }
+                PhotoCanvas(
+                    photo: photo, url: model.displayURL(for: photo),
+                    topInset: toolbarHeight,
+                    bottomInset: model.showsFilmstrip ? FilmstripView.barHeight(model.filmstripCellSize) : 0
+                )
+                .contextMenu {
+                    Button("Open in Editor") { model.openInEditor([photo]) }
+                    Button("Show in Finder") { model.showInFinder([photo]) }
+                }
             }
             if model.showsFilmstrip { FilmstripView() }
         }
         // The ZStack itself stays below the toolbar (only the canvas reaches under it), so its top
         // in window coordinates is the toolbar's height.
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toolbarHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.frame(in: .global).minY
+        } action: {
+            toolbarHeight = $0
+        }
         .overlay(alignment: .topLeading) {
             if model.showsInfo, let photo = model.selectedPhoto { InfoOverlay(photo: photo) }
         }
@@ -99,7 +105,9 @@ struct SinglePhotoToolbar: ToolbarContent {
         // The second pill: options of the photo view.
         ToolbarItemGroup {
             // Shows the zoom level; clicking opens Fit / Cover and the zoom slider.
-            Button { showsZoomPanel.toggle() } label: {
+            Button {
+                showsZoomPanel.toggle()
+            } label: {
                 // Not a Label: the toolbar would drop the text and show only the icon.
                 HStack(spacing: 4) {
                     Image(systemName: "magnifyingglass")
@@ -151,8 +159,14 @@ private struct ZoomPanel: View {
 
     /// nil while zoomed, so no segment is highlighted.
     private var fitSelection: Binding<PhotoFit?> {
-        Binding(get: { model.zoomPercent == nil ? model.photoFit : nil },
-                set: { if let fit = $0 { model.photoFit = fit; model.zoomPercent = nil } })
+        Binding(
+            get: { model.zoomPercent == nil ? model.photoFit : nil },
+            set: {
+                if let fit = $0 {
+                    model.photoFit = fit
+                    model.zoomPercent = nil
+                }
+            })
     }
 
     var body: some View {
@@ -169,9 +183,11 @@ private struct ZoomPanel: View {
             .help("Fit: between the toolbar and the filmstrip. Cover: the whole window.")
             HStack {
                 Image(systemName: "minus.magnifyingglass")
-                Slider(value: Binding(get: { model.zoomPercent ?? start },
-                                      set: { model.setZoomFromSlider($0) }),
-                       in: start...PhotoCanvas.maxZoomPercent)
+                Slider(
+                    value: Binding(
+                        get: { model.zoomPercent ?? start },
+                        set: { model.setZoomFromSlider($0) }),
+                    in: start...PhotoCanvas.maxZoomPercent)
                 Image(systemName: "plus.magnifyingglass")
             }
             .foregroundStyle(.secondary)
@@ -268,7 +284,9 @@ private struct PhotoCanvas: View {
                         .resizable()
                         .frame(width: size.width, height: size.height)
                         .offset(x: origin.x, y: origin.y)
-                } else if let image = screenImage ?? FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale) {
+                } else if let image = screenImage
+                    ?? FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale)
+                {
                     // While the screen-size image decodes, the small filmstrip thumbnail stands in.
                     Image(decorative: image, scale: 1)
                         .resizable()
@@ -284,11 +302,19 @@ private struct PhotoCanvas: View {
             }
         }
         .clipped()
-        .background { BlurredBackdrop(image: FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale) ?? screenImage) }
+        .background {
+            BlurredBackdrop(
+                image: FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale)
+                    ?? screenImage)
+        }
         // A rejected photo shows like any other, so it can be judged again; the title says
         // "Rejected", and the grid and filmstrip dim it.
         .contentShape(.rect)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { viewSize = $0 }
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: {
+            viewSize = $0
+        }
         .ignoresSafeArea(.container, edges: .top)  // reach up under the toolbar
         .onContinuousHover { phase in
             if case .active(let point) = phase { mouse = point } else { mouse = nil }
@@ -323,13 +349,15 @@ private struct PhotoCanvas: View {
     /// Two-finger scroll (or mouse wheel) over a zoomed photo pans it. Returns true if it did.
     private func pan(by event: NSEvent) -> Bool {
         guard let mouse, fitRect.contains(mouse),  // over the photo, not the filmstrip
-              let percent = zoomPercent, let image = fullImage
+            let percent = zoomPercent, let image = fullImage
         else { return false }
         // Trackpads report precise deltas in points; mouse wheels report coarse "lines".
         let speed: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
-        origin = clamped(CGPoint(x: origin.x + event.scrollingDeltaX * speed,
-                                 y: origin.y + event.scrollingDeltaY * speed),
-                         size: zoomedSize(image, percent: percent))
+        origin = clamped(
+            CGPoint(
+                x: origin.x + event.scrollingDeltaX * speed,
+                y: origin.y + event.scrollingDeltaY * speed),
+            size: zoomedSize(image, percent: percent))
         return true
     }
 
@@ -337,7 +365,7 @@ private struct PhotoCanvas: View {
     /// the right = the previous one, like Photos. Returns true if the event was part of a swipe.
     private func swipe(by event: NSEvent) -> Bool {
         guard zoomPercent == nil, let mouse, fitRect.contains(mouse),  // not over the filmstrip
-              event.hasPreciseScrollingDeltas  // a trackpad (or Magic Mouse), not a scroll wheel
+            event.hasPreciseScrollingDeltas  // a trackpad (or Magic Mouse), not a scroll wheel
         else { return false }
         // The trackpad keeps sending "momentum" events after the fingers lift: swallow them, so one
         // swipe moves one photo.
@@ -394,8 +422,9 @@ private struct PhotoCanvas: View {
     private func rect(_ image: CGImage, percent: Double?) -> CGRect {
         let size = zoomedSize(image, percent: percent ?? fitPercent(image))
         guard percent != nil else {
-            return CGRect(x: baseRect.midX - size.width / 2, y: baseRect.midY - size.height / 2,
-                          width: size.width, height: size.height)
+            return CGRect(
+                x: baseRect.midX - size.width / 2, y: baseRect.midY - size.height / 2,
+                width: size.width, height: size.height)
         }
         return CGRect(origin: origin, size: size)
     }
@@ -408,11 +437,13 @@ private struct PhotoCanvas: View {
             return
         }
         let before = rect(image, percent: old)
-        let relative = CGPoint(x: min(max((point.x - before.minX) / max(before.width, 1), 0), 1),
-                               y: min(max((point.y - before.minY) / max(before.height, 1), 0), 1))
+        let relative = CGPoint(
+            x: min(max((point.x - before.minX) / max(before.width, 1), 0), 1),
+            y: min(max((point.y - before.minY) / max(before.height, 1), 0), 1))
         let size = zoomedSize(image, percent: new)
-        origin = clamped(CGPoint(x: point.x - relative.x * size.width, y: point.y - relative.y * size.height),
-                         size: size)
+        origin = clamped(
+            CGPoint(x: point.x - relative.x * size.width, y: point.y - relative.y * size.height),
+            size: size)
     }
 
     /// Keeps the zoomed image covering the fit area (so every edge of the photo can be panned into
@@ -422,10 +453,13 @@ private struct PhotoCanvas: View {
         func axis(_ value: CGFloat, image: CGFloat, start: CGFloat, length: CGFloat, centre: CGFloat) -> CGFloat {
             image <= length ? centre - image / 2 : min(max(value, start + length - image), start)
         }
-        return CGPoint(x: axis(point.x, image: size.width, start: fitRect.minX, length: fitRect.width,
-                               centre: baseRect.midX),
-                       y: axis(point.y, image: size.height, start: fitRect.minY, length: fitRect.height,
-                               centre: baseRect.midY))
+        return CGPoint(
+            x: axis(
+                point.x, image: size.width, start: fitRect.minX, length: fitRect.width,
+                centre: baseRect.midX),
+            y: axis(
+                point.y, image: size.height, start: fitRect.minY, length: fitRect.height,
+                centre: baseRect.midY))
     }
 
     private var pinchGesture: some Gesture {
@@ -443,10 +477,13 @@ private struct PhotoCanvas: View {
                 let startSize = zoomedSize(image, percent: start.percent)
                 let size = zoomedSize(image, percent: percent)
                 let anchor = value.startLocation
-                let relative = CGPoint(x: (anchor.x - start.origin.x) / startSize.width,
-                                       y: (anchor.y - start.origin.y) / startSize.height)
-                origin = clamped(CGPoint(x: anchor.x - relative.x * size.width,
-                                         y: anchor.y - relative.y * size.height), size: size)
+                let relative = CGPoint(
+                    x: (anchor.x - start.origin.x) / startSize.width,
+                    y: (anchor.y - start.origin.y) / startSize.height)
+                origin = clamped(
+                    CGPoint(
+                        x: anchor.x - relative.x * size.width,
+                        y: anchor.y - relative.y * size.height), size: size)
                 model.zoomPercent = percent
             }
             .onEnded { _ in pinchStart = nil }
@@ -458,8 +495,9 @@ private struct PhotoCanvas: View {
                 guard let percent = zoomPercent, let image = fullImage else { return }
                 let start = dragStart ?? origin
                 dragStart = start
-                origin = clamped(CGPoint(x: start.x + drag.translation.width, y: start.y + drag.translation.height),
-                                 size: zoomedSize(image, percent: percent))
+                origin = clamped(
+                    CGPoint(x: start.x + drag.translation.width, y: start.y + drag.translation.height),
+                    size: zoomedSize(image, percent: percent))
             }
             .onEnded { _ in dragStart = nil }
     }
@@ -563,16 +601,18 @@ struct FilmstripView: View {
                 LazyHStack(spacing: 4) {
                     ForEach(model.visiblePhotos) { photo in
                         let url = model.displayURL(for: photo)
-                        FilmstripCell(photo: photo, url: url, size: cellSize,
-                                      pixelSize: Self.pixelSize(cellSize: cellSize, scale: displayScale),
-                                      isCurrent: photo.id == model.selectedPhotoID)
-                            .id(photo.id)
-                            .draggable(url)
-                            .contextMenu {
-                                Button("Open in Editor") { model.openInEditor([photo]) }
-                                Button("Show in Finder") { model.showInFinder([photo]) }
-                            }
-                            .onTapGesture { model.select(photo.id) }
+                        FilmstripCell(
+                            photo: photo, url: url, size: cellSize,
+                            pixelSize: Self.pixelSize(cellSize: cellSize, scale: displayScale),
+                            isCurrent: photo.id == model.selectedPhotoID
+                        )
+                        .id(photo.id)
+                        .draggable(url)
+                        .contextMenu {
+                            Button("Open in Editor") { model.openInEditor([photo]) }
+                            Button("Show in Finder") { model.showInFinder([photo]) }
+                        }
+                        .onTapGesture { model.select(photo.id) }
                     }
                 }
                 .padding(.horizontal, 8)
@@ -611,8 +651,9 @@ struct FilmstripView: View {
                         resizeStart = start
                         let range = AppModel.filmstripCellSizes
                         // Dragging up (negative y) makes it bigger.
-                        model.filmstripCellSize = min(max(start - drag.translation.height, range.lowerBound),
-                                                      range.upperBound)
+                        model.filmstripCellSize = min(
+                            max(start - drag.translation.height, range.lowerBound),
+                            range.upperBound)
                     }
                     .onEnded { _ in resizeStart = nil }
             )

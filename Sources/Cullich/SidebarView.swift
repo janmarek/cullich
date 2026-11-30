@@ -45,7 +45,7 @@ private struct FolderRow: View {
     private var label: some View {
         Label(node.name, systemImage: isRoot ? "photo.on.rectangle" : "folder")
             .tag(node.url)  // what `List(selection:)` stores when this row is clicked
-            .id(node.url)   // what `proxy.scrollTo` looks for
+            .id(node.url)  // what `proxy.scrollTo` looks for
             .contextMenu {
                 Button("Show in Finder") { NSWorkspace.shared.open(node.url) }
             }

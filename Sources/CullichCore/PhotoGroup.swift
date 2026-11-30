@@ -8,19 +8,19 @@ public enum PhotoFormats {
     /// (`CIRAWFilter`), which covers almost all cameras of these brands; brand-new models arrive with
     /// macOS updates, and until then the camera's embedded preview is shown instead.
     public static let raw = [
-        "raf",                // Fujifilm
+        "raf",  // Fujifilm
         "cr2", "cr3", "crw",  // Canon
-        "nef", "nrw",         // Nikon
+        "nef", "nrw",  // Nikon
         "arw", "srf", "sr2",  // Sony
-        "orf",                // Olympus / OM System
+        "orf",  // Olympus / OM System
         "rw2", "raw", "rwl",  // Panasonic, Leica
-        "pef",                // Pentax
-        "dng",                // Adobe DNG: iPhone ProRAW, Leica, Pentax, Ricoh, DJI…
-        "srw",                // Samsung
-        "3fr", "fff",         // Hasselblad
-        "iiq",                // Phase One
-        "x3f",                // Sigma
-        "mrw",                // Minolta
+        "pef",  // Pentax
+        "dng",  // Adobe DNG: iPhone ProRAW, Leica, Pentax, Ricoh, DJI…
+        "srw",  // Samsung
+        "3fr", "fff",  // Hasselblad
+        "iiq",  // Phase One
+        "x3f",  // Sigma
+        "mrw",  // Minolta
     ]
 
     public static func isPreview(_ url: URL) -> Bool { preview.contains(url.pathExtension.lowercased()) }
@@ -81,8 +81,10 @@ public struct PhotoGroup: Identifiable, Sendable, Hashable {
         [previewURL, rawURL].compactMap { $0?.pathExtension.uppercased() }.joined(separator: "+")
     }
 
-    public init(id: String, baseName: String, files: [URL], previewURL: URL?, rawURL: URL?,
-                isRejected: Bool, isFavorite: Bool, creationDate: Date?, captureDate: Date? = nil) {
+    public init(
+        id: String, baseName: String, files: [URL], previewURL: URL?, rawURL: URL?,
+        isRejected: Bool, isFavorite: Bool, creationDate: Date?, captureDate: Date? = nil
+    ) {
         self.id = id
         self.baseName = baseName
         self.files = files
@@ -102,11 +104,13 @@ extension PhotoGroup {
         func mapped(_ url: URL?) -> URL? {
             url.flatMap { files.firstIndex(of: $0) }.map { newFiles[$0] }
         }
-        let preview = mapped(previewURL), raw = mapped(rawURL)
+        let preview = mapped(previewURL)
+        let raw = mapped(rawURL)
         let main = preview ?? raw ?? newFiles[0]
-        return PhotoGroup(id: id ?? self.id, baseName: main.deletingPathExtension().lastPathComponent,
-                          files: newFiles, previewURL: preview, rawURL: raw, isRejected: isRejected,
-                          isFavorite: isFavorite, creationDate: creationDate, captureDate: captureDate)
+        return PhotoGroup(
+            id: id ?? self.id, baseName: main.deletingPathExtension().lastPathComponent,
+            files: newFiles, previewURL: preview, rawURL: raw, isRejected: isRejected,
+            isFavorite: isFavorite, creationDate: creationDate, captureDate: captureDate)
     }
 }
 

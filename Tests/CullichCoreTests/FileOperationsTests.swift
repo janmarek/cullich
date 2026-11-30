@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import CullichCore
 
 struct FileOperationsTests {
@@ -77,10 +78,12 @@ struct FileOperationsTests {
         try temp.file("shoot/DSCF1.RAF")
         // Only the JPG name is taken in _rejected/; both files still get " (2)".
         let existing = temp.url.appending(path: "shoot/_rejected/DSCF1.JPG")
-        try FileManager.default.createDirectory(at: existing.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: existing.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("old".utf8).write(to: existing)
 
-        let normal = try #require(await FolderScanner.photos(in: temp.url.appending(path: "shoot")).first { !$0.isRejected })
+        let normal = try #require(
+            await FolderScanner.photos(in: temp.url.appending(path: "shoot")).first { !$0.isRejected })
         let rejected = try await FileOperations.apply(.rejected, to: normal)
         #expect(rejected.files.map(\.lastPathComponent).sorted() == ["DSCF1 (2).JPG", "DSCF1 (2).RAF"])
         #expect(rejected.baseName == "DSCF1 (2)")

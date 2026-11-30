@@ -20,7 +20,8 @@ public enum GridNavigation {
         }
 
         // Find which section the item is in, and its position inside that section.
-        var section = 0, start = 0
+        var section = 0
+        var start = 0
         while current >= start + sectionSizes[section] {
             start += sectionSizes[section]
             section += 1

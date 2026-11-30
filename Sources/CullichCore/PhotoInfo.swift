@@ -13,8 +13,10 @@ public struct PhotoInfo: Sendable, Equatable {
     public var pixelWidth: Int?
     public var pixelHeight: Int?
 
-    public init(camera: String? = nil, exposureTime: Double? = nil, fNumber: Double? = nil,
-                iso: Int? = nil, focalLength: Double? = nil, pixelWidth: Int? = nil, pixelHeight: Int? = nil) {
+    public init(
+        camera: String? = nil, exposureTime: Double? = nil, fNumber: Double? = nil,
+        iso: Int? = nil, focalLength: Double? = nil, pixelWidth: Int? = nil, pixelHeight: Int? = nil
+    ) {
         self.camera = camera
         self.exposureTime = exposureTime
         self.fNumber = fNumber
@@ -36,14 +38,15 @@ public struct PhotoInfo: Sendable, Equatable {
     public static func read(_ url: URL) -> PhotoInfo? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any]
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any]
         else { return nil }
         let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
         let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
 
         return PhotoInfo(
-            camera: cameraName(make: tiff[kCGImagePropertyTIFFMake] as? String,
-                               model: tiff[kCGImagePropertyTIFFModel] as? String),
+            camera: cameraName(
+                make: tiff[kCGImagePropertyTIFFMake] as? String,
+                model: tiff[kCGImagePropertyTIFFModel] as? String),
             exposureTime: exif[kCGImagePropertyExifExposureTime] as? Double,
             fNumber: exif[kCGImagePropertyExifFNumber] as? Double,
             iso: (exif[kCGImagePropertyExifISOSpeedRatings] as? [Int])?.first,

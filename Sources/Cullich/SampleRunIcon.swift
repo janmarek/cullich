@@ -18,7 +18,8 @@ enum SampleRunIcon {
         filter.inputImage = CIImage(cgImage: original)
         filter.angle = 3.6
         guard let output = filter.outputImage,
-              let blue = CIContext().createCGImage(output, from: output.extent) else { return }
+            let blue = CIContext().createCGImage(output, from: output.extent)
+        else { return }
         NSApp.applicationIconImage = NSImage(cgImage: blue, size: icon.size)
     }
 }
