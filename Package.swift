@@ -4,6 +4,11 @@ import PackageDescription
 let package = Package(
     name: "Cullich",
     platforms: [.macOS(.v26)],
+    products: [
+        .executable(name: "Cullich", targets: ["Cullich"]),
+        // Declared only so Xcode makes a CullichUI scheme: pick it to use the SwiftUI previews.
+        .library(name: "CullichUI", targets: ["CullichUI"]),
+    ],
     targets: [
         // Everything that touches the filesystem or ImageIO, with no UI. Unit-tested.
         .target(name: "CullichCore"),
