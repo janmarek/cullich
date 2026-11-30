@@ -5,14 +5,14 @@ description: Launch Cullich on a copy of the sample photos, take screenshots of 
 
 # Run the app and look at it
 
-Jan keeps working while you test: other windows usually cover the app, and his own Cullich (`/Applications/Cullich.app`) is often open on his real `~/Pictures`. Never quit, drive or screenshot his instance, and never point the app at `~/Pictures`.
+Jan keeps working while you test: other windows usually cover the app, and Jan's own Cullich (`/Applications/Cullich.app`) is often open on their real `~/Pictures`. Never quit, drive or screenshot that instance, and never point the app at `~/Pictures`.
 
 1. Copy the sample photos to the scratchpad, fresh for each test, since marking moves and tags files:
    ```bash
    SCRATCH=<the scratchpad directory from your system prompt>
-   rm -rf "$SCRATCH/Pictures" && cp -R SamplePictures "$SCRATCH/Pictures"
+   rm -rf "$SCRATCH/Pictures" && scripts/make-sample-copy.sh "$SCRATCH/Pictures"
    ```
-   For a folder bigger than one screen, copy `$TMPDIR/*/Pictures/2024/big-shoot` from an earlier `scripts/run-sample.sh` run, or ask Jan to run it.
+   The copy includes `2024/big-shoot`, 40 photos, for anything that needs a folder bigger than one screen.
 2. Build and start the debug binary in the background, and note its pid:
    ```bash
    swift build && CULLICH_PICTURES="$SCRATCH/Pictures" "$(swift build --show-bin-path)/Cullich" >/dev/null 2>&1 &

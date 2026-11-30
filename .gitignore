@@ -1,4 +1,13 @@
 .build/
 build/
-.swiftpm/
+# Xcode's state for the package, except the shared Cullich scheme (it runs the app on sample photos).
+# Git can't re-include a file inside an ignored folder, hence one level at a time.
+.swiftpm/*
+!.swiftpm/xcode/
+.swiftpm/xcode/*
+!.swiftpm/xcode/xcshareddata/
+.swiftpm/xcode/xcshareddata/*
+!.swiftpm/xcode/xcshareddata/xcschemes/
+.swiftpm/xcode/xcshareddata/xcschemes/*
+!.swiftpm/xcode/xcshareddata/xcschemes/Cullich.xcscheme
 .DS_Store
