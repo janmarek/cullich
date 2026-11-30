@@ -7,8 +7,11 @@ let package = Package(
     targets: [
         // Everything that touches the filesystem or ImageIO, with no UI. Unit-tested.
         .target(name: "CullichCore"),
-        // The SwiftUI app.
-        .executableTarget(name: "Cullich", dependencies: ["CullichCore"]),
+        // The SwiftUI views and the app model. A library rather than part of the app, because
+        // Xcode previews don't work in a package's executable target.
+        .target(name: "CullichUI", dependencies: ["CullichCore"]),
+        // The app itself: only the `@main` entry point.
+        .executableTarget(name: "Cullich", dependencies: ["CullichUI"]),
         .testTarget(name: "CullichCoreTests", dependencies: ["CullichCore"]),
     ]
 )

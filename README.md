@@ -74,7 +74,8 @@ This opens the app on a fresh temporary copy of `SamplePictures/` instead of `~/
 
 ```
 Sources/CullichCore/   scanning, grouping, capture dates, tags and moves (no UI, unit-tested)
-Sources/Cullich/       the SwiftUI app
+Sources/CullichUI/     the SwiftUI views and app model (a library, so Xcode previews work)
+Sources/Cullich/       the app's entry point (`@main`)
 Tests/                 unit tests
 scripts/               build, install, sample run and icon scripts
 Resources/             Info.plist and app icon

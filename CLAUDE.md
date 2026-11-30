@@ -148,7 +148,8 @@ cullich/
   Package.swift
   Sources/
     CullichCore/      # scanning, grouping, dates, tags, moves — no UI, unit-tested
-    Cullich/          # SwiftUI app
+    CullichUI/        # SwiftUI views and the app model; a library, because Xcode previews don't work in an executable target
+    Cullich/          # the app's `@main` entry point only
   Tests/
     CullichCoreTests/
   scripts/
@@ -170,7 +171,7 @@ cullich/
 
 - `swift build`, `swift test`, then `scripts/build-app.sh && open build/Cullich.app`.
 - `scripts/check.sh` runs a safety scan (no deleting or writing files in `Sources/`, moves and tags only in `FileOperations.swift`), the build, the tests and `swift format lint`. Claude Code's Stop hook runs it whenever the tree has uncommitted changes, and a PostToolUse hook formats each edited `.swift` file (`.claude/settings.json`). Formatting is `swift format` from the toolchain, configured in `.swift-format` (4 spaces, 120 columns); format everything with `swift format -i -r Sources Tests`.
-- Xcode: `xed .` opens the package (no `.xcodeproj` needed). `Sources/Cullich/ThumbnailPreviews.swift` has a SwiftUI preview of every kind of grid cell, built from `SamplePictures/` with marks set in memory only (Editor → Canvas, ⌥⌘↩).
+- Xcode: `xed .` opens the package (no `.xcodeproj` needed). `Sources/CullichUI/ThumbnailPreviews.swift` has a SwiftUI preview of every kind of grid cell, built from `SamplePictures/` with marks set in memory only (Editor → Canvas, ⌥⌘↩).
 - Unit-test `CullichCore`:
   - grouping (case differences, RAW-only, JPG-only, names with dots)
   - merging the folder with `_rejected/`
