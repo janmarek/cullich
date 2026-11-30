@@ -152,6 +152,8 @@ cullich/
   Tests/
     CullichCoreTests/
   scripts/
+    check.sh          # safety scan, build, tests, format lint; also the Claude Code Stop hook (`--hook`)
+    screenshot-window.swift  # PNG of one app window by pid, for Claude's UI checks (skill `run-app`)
     build-app.sh      # swift build -c release → build/Cullich.app (Info.plist, ad-hoc sign `codesign -s -`)
     run-sample.sh     # build, then open the app on a temporary copy of SamplePictures/
     install.sh        # build, then copy the app to /Applications
@@ -167,6 +169,7 @@ cullich/
 ## Development workflow
 
 - `swift build`, `swift test`, then `scripts/build-app.sh && open build/Cullich.app`.
+- `scripts/check.sh` runs a safety scan (no deleting or writing files in `Sources/`, moves and tags only in `FileOperations.swift`), the build, the tests and `swift format lint`. Claude Code's Stop hook runs it whenever the tree has uncommitted changes, and a PostToolUse hook formats each edited `.swift` file (`.claude/settings.json`). Formatting is `swift format` from the toolchain, configured in `.swift-format` (4 spaces, 120 columns); format everything with `swift format -i -r Sources Tests`.
 - Unit-test `CullichCore`:
   - grouping (case differences, RAW-only, JPG-only, names with dots)
   - merging the folder with `_rejected/`
