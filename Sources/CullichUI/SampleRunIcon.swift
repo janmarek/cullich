@@ -13,7 +13,7 @@ enum SampleRunIcon {
         var rect = CGRect(x: 0, y: 0, width: 1024, height: 1024)
         guard let original = icon.cgImage(forProposedRect: &rect, context: nil, hints: nil) else { return }
         // Turning the hue a bit over half way round (in radians) makes the orange gradient blue;
-        // the white camera stays white.
+        // the white hat stays white (its pale orange shading turns pale blue).
         let filter = CIFilter.hueAdjust()
         filter.inputImage = CIImage(cgImage: original)
         filter.angle = 3.6

@@ -159,7 +159,7 @@ cullich/
     run-sample.sh     # build, then open the app on a temporary copy of SamplePictures/
     make-sample-copy.sh  # that copy, plus 2024/big-shoot; also used by the Xcode Cullich scheme
     install.sh        # build, then copy the app to /Applications
-    make-icon.swift   # draws Resources/AppIcon.icns (orange gradient, white camera)
+    make-icon.swift   # draws Resources/AppIcon.icns (orange gradient, white knitted kulich hat)
   Resources/
     Info.plist
     AppIcon.icns
