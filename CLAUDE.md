@@ -154,6 +154,7 @@ cullich/
     CullichCoreTests/
   scripts/
     check.sh          # safety scan, build, tests, format lint; also the Claude Code Stop hook (`--hook`)
+    pre-commit.sh     # git pre-commit hook: swift format the staged .swift files
     screenshot-window.swift  # PNG of one app window by pid, for Claude's UI checks (skill `run-app`)
     build-app.sh      # swift build -c release → build/Cullich.app (Info.plist, ad-hoc sign `codesign -s -`)
     run-sample.sh     # build, then run the bare debug binary on a temporary copy of SamplePictures/
@@ -171,8 +172,7 @@ cullich/
 ## Development workflow
 
 - `swift build`, `swift test`, then `scripts/build-app.sh && open build/Cullich.app`.
-- `scripts/check.sh` runs a safety scan (no deleting or writing files in `Sources/`, moves and tags only in `FileOperations.swift`), the build, the tests and `swift format lint`. Claude Code's Stop hook runs it whenever the tree has uncommitted changes, and a PostToolUse hook formats each edited `.swift` file (`.claude/settings.json`). Formatting is `swift format` from the toolchain, configured in `.swift-format` (4 spaces, 120 columns); format everything with `swift format -i -r Sources Tests`.
-- Xcode: `xed .` opens the package (no `.xcodeproj` needed). The shared Cullich scheme (`.swiftpm/xcode/xcshareddata/xcschemes/Cullich.xcscheme`, the only tracked file in `.swiftpm/`) runs the app on a fresh sample copy in `/private/tmp/cullich-xcode/Pictures`; untick `CULLICH_PICTURES` under Edit Scheme → Run → Arguments to run it on `~/Pictures`. `Sources/CullichUI/ThumbnailPreviews.swift` has a SwiftUI preview of every kind of grid cell, built from `SamplePictures/` with marks set in memory only (Editor → Canvas, ⌥⌘↩).
+- `scripts/check.sh` runs a safety scan (no deleting or writing files in `Sources/`, moves and tags only in `FileOperations.swift`), the build, the tests and `swift format lint`. Claude Code's Stop hook runs it whenever the tree has uncommitted changes, and a PostToolUse hook formats each edited `.swift` file (`.claude/settings.json`). Formatting is `swift format` from the toolchain, configured in `.swift-format` (4 spaces, 120 columns); format everything with `swift format -i -r Sources Tests`.- Xcode: `xed .` opens the package (no `.xcodeproj` needed). The shared Cullich scheme (`.swiftpm/xcode/xcshareddata/xcschemes/Cullich.xcscheme`, the only tracked file in `.swiftpm/`) runs the app on a fresh sample copy in `/private/tmp/cullich-xcode/Pictures`; untick `CULLICH_PICTURES` under Edit Scheme → Run → Arguments to run it on `~/Pictures`. `Sources/CullichUI/ThumbnailPreviews.swift` has a SwiftUI preview of every kind of grid cell, built from `SamplePictures/` with marks set in memory only (Editor → Canvas, ⌥⌘↩).
 - Unit-test `CullichCore`:
   - grouping (case differences, RAW-only, JPG-only, names with dots)
   - merging the folder with `_rejected/`
