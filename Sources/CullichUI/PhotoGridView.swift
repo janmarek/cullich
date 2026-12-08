@@ -280,7 +280,8 @@ struct FolderTilesView: View {
     }
 }
 
-/// A folder's subfolders as clickable tiles (never `_rejected/`: the folder tree leaves it out).
+/// A folder's subfolders as tiles, opened with a double-click like Finder (never `_rejected/`: the folder
+/// tree leaves it out).
 /// Also shown above the photos when a folder has both.
 struct FolderTiles: View {
     let folder: FolderNode
@@ -289,21 +290,23 @@ struct FolderTiles: View {
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
             ForEach(folder.children) { child in
-                Button {
-                    model.open(child)
-                } label: {
-                    VStack(spacing: 6) {
-                        Image(systemName: "folder.fill")
-                            .font(.system(size: 52))
-                            .foregroundStyle(.tint)
-                        Text(child.name)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 110)
-                    .contentShape(.rect)
+                VStack(spacing: 6) {
+                    Image(systemName: "folder.fill")
+                        .font(.system(size: 52))
+                        .foregroundStyle(.tint)
+                    Text(child.name)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
                 }
-                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, minHeight: 110)
+                .contentShape(.rect)
+                .onTapGesture(count: 2) {
+                    model.open(child)
+                }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    model.open(child)
+                }
             }
         }
     }
