@@ -303,7 +303,6 @@ struct FolderTiles: View {
                 .onTapGesture(count: 2) {
                     model.open(child)
                 }
-                // One VoiceOver element ("2024, button") instead of a separate icon and name.
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction {
