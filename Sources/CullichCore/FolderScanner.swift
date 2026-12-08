@@ -40,9 +40,6 @@ public enum FolderScanner {
         ProcessInfo.processInfo.environment["CULLICH_PICTURES"].flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// True when the app runs on a sample copy instead of ~/Pictures.
-    public static var isSampleRun: Bool { sampleRoot != nil }
-
     // MARK: Sidebar tree
 
     /// Builds the whole folder tree below `root`. Skips packages (Photos Library), hidden folders and `_rejected/`.

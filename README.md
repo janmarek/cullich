@@ -68,7 +68,7 @@ The app isn't sandboxed. macOS asks once for access to `~/Pictures`.
 scripts/run-sample.sh
 ```
 
-This opens the app on a fresh temporary copy of `SamplePictures/` instead of `~/Pictures`, so you can favorite and reject freely. Its Dock icon is blue instead of orange, so you can tell the two apart. The sample JPGs are the author's own photos (not CC0) and the RAWs are CC0; see [SamplePictures/CREDITS.md](SamplePictures/CREDITS.md).
+This opens the app on a fresh temporary copy of `SamplePictures/` instead of `~/Pictures`, so you can favorite and reject freely. It runs the bare debug binary rather than the app bundle, so its Dock icon is the generic one instead of the orange hat, and it keeps its own settings. The sample JPGs are the author's own photos (not CC0) and the RAWs are CC0; see [SamplePictures/CREDITS.md](SamplePictures/CREDITS.md).
 
 ## Project layout
 

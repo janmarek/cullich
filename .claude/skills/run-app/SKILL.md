@@ -18,7 +18,7 @@ Jan keeps working while you test: other windows usually cover the app, and Jan's
    swift build && CULLICH_PICTURES="$SCRATCH/Pictures" CULLICH_NO_ACTIVATE=1 "$(swift build --show-bin-path)/Cullich" >/dev/null 2>&1 &
    ```
    `CULLICH_NO_ACTIVATE` keeps the window from jumping in front of Jan's work.
-   Use the debug binary, not `scripts/run-sample.sh`: the app bundle writes its preferences to Jan's real `local.cullich` domain, while the bare binary writes to a separate `Cullich` domain.
+   Start it yourself rather than with `scripts/run-sample.sh`, so you know its pid and it uses your scratchpad copy. The bare binary writes its preferences to a separate `Cullich` domain, not Jan's real `local.cullich`.
 3. Wait about 3 seconds, then screenshot just its window, covered or not, and look at the PNG with Read:
    ```bash
    swift scripts/screenshot-window.swift <pid> "$SCRATCH/shot.png"

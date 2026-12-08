@@ -156,7 +156,7 @@ cullich/
     check.sh          # safety scan, build, tests, format lint; also the Claude Code Stop hook (`--hook`)
     screenshot-window.swift  # PNG of one app window by pid, for Claude's UI checks (skill `run-app`)
     build-app.sh      # swift build -c release → build/Cullich.app (Info.plist, ad-hoc sign `codesign -s -`)
-    run-sample.sh     # build, then open the app on a temporary copy of SamplePictures/
+    run-sample.sh     # build, then run the bare debug binary on a temporary copy of SamplePictures/
     make-sample-copy.sh  # that copy, plus 2024/big-shoot; also used by the Xcode Cullich scheme
     install.sh        # build, then copy the app to /Applications
     make-icon.swift   # draws Resources/AppIcon.icns (orange gradient, white knitted kulich hat)
@@ -181,7 +181,7 @@ cullich/
   - reject and un-reject, name collisions, rollback on failure
 - Generate test JPEGs with `CGImageDestination` in temporary folders. Use stand-in files for RAWs; grouping doesn't need real RAW data.
 - Real photos in `~/Pictures` may be used **read-only** (scanning, dates, thumbnails, speed). **Never tag, move or reject anything in `~/Pictures` during development.**
-- `SamplePictures/` holds a few test photos laid out like `~/Pictures` (Jan's own landscape JPGs, scaled down to 2400 px, and CC0 RAWs; see its `CREDITS.md`), including a folder with both photos and a subfolder, a real JPG+RAF pair and a RAW-only CR2. `scripts/run-sample.sh` opens the app on a fresh temporary copy of it (via the `CULLICH_PICTURES` environment variable, for development only) and generates `2024/big-shoot` (40 photos, from APFS clones) in that copy; use that to try marking and scrolling. Tests may read `SamplePictures/` but never change it. A sample run gets a blue Dock icon (the orange one hue-rotated at runtime), so it can't be mistaken for the real app.
+- `SamplePictures/` holds a few test photos laid out like `~/Pictures` (Jan's own landscape JPGs, scaled down to 2400 px, and CC0 RAWs; see its `CREDITS.md`), including a folder with both photos and a subfolder, a real JPG+RAF pair and a RAW-only CR2. `scripts/run-sample.sh` opens the app on a fresh temporary copy of it (via the `CULLICH_PICTURES` environment variable, for development only) and generates `2024/big-shoot` (40 photos, from APFS clones) in that copy; use that to try marking and scrolling. Tests may read `SamplePictures/` but never change it. A sample run is the bare debug binary, not the app bundle: its generic Dock icon can't be mistaken for the real app, and its settings go to a separate `Cullich` defaults domain instead of the real app's `local.cullich`.
 - Before saying something works: build it, run the tests, and launch the app.
 - Jan is an experienced React developer but new to Swift. Keep the code plain and readable, and add a short comment where a Swift or AppKit choice isn't obvious.
 - Initialise a git repository at the start. Make one commit per milestone, as soon as it's built, tested and launched. Fixes to a milestone that isn't committed yet go into that milestone's commit.
