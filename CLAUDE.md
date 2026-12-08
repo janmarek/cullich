@@ -156,14 +156,13 @@ cullich/
     check.sh          # safety scan, build, tests, format lint; also the Claude Code Stop hook (`--hook`)
     pre-commit.sh     # git pre-commit hook: swift format the staged .swift files
     screenshot-window.swift  # PNG of one app window by pid, for Claude's UI checks (skill `run-app`)
-    build-app.sh      # swift build -c release → build/Cullich.app (Info.plist, ad-hoc sign `codesign -s -`)
+    build-app.sh      # swift build -c release → build/Cullich.app (Info.plist, icon via `actool`, ad-hoc sign `codesign -s -`)
     run-sample.sh     # build, then run the bare debug binary on a temporary copy of SamplePictures/
     make-sample-copy.sh  # that copy, plus 2024/big-shoot; also used by the Xcode Cullich scheme
     install.sh        # build, then copy the app to /Applications
-    make-icon.swift   # draws Resources/AppIcon.icns (orange gradient, white knitted kulich hat)
   Resources/
     Info.plist
-    AppIcon.icns
+    AppIcon.icon      # Icon Composer file (orange gradient, white knitted kulich hat); edit it in Icon Composer
   SamplePictures/     # test photos (Jan's own JPGs, CC0 RAWs), see CREDITS.md
 ```
 

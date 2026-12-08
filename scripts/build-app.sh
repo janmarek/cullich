@@ -11,7 +11,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Cullich"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"  # made by scripts/make-icon.swift
+# Icon Composer file → Assets.car (Liquid Glass icon) + AppIcon.icns (fallback).
+xcrun actool "$PWD/Resources/AppIcon.icon" --compile "$PWD/$APP/Contents/Resources" \
+    --platform macosx --minimum-deployment-target 26.0 --app-icon AppIcon \
+    --output-partial-info-plist /dev/null --output-format human-readable-text --errors --warnings
 
 # "-" = ad-hoc signature: no developer account needed, enough to run locally.
 codesign --force --sign - "$APP"
