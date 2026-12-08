@@ -21,6 +21,16 @@ struct ContentView: View {
         }
         .task {
             SampleRunIcon.applyIfNeeded()
+            // Xcode runs the bare executable (no .app bundle, so no bundle identifier), which macOS
+            // treats as a background process: no Dock icon or menu bar, and its window stays behind
+            // others. Make it a normal app and bring it to the front. Claude's test runs set
+            // CULLICH_NO_ACTIVATE, so they don't jump in front of whatever Jan is doing.
+            if Bundle.main.bundleIdentifier == nil {
+                NSApp.setActivationPolicy(.regular)
+                if ProcessInfo.processInfo.environment["CULLICH_NO_ACTIVATE"] == nil {
+                    NSApp.activate()
+                }
+            }
             await model.start()
         }
         .onChange(of: model.isViewingPhoto) {
