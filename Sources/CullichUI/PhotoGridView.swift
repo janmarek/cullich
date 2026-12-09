@@ -259,8 +259,8 @@ struct MarkIcon: View {
                 .foregroundStyle(onPhoto ? .white : .secondary)
                 .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
         case .rejected:
-            Image(systemName: "xmark.circle.fill")
-                .foregroundStyle(onPhoto ? .white : .red)
+            Image(systemName: "xmark.square.fill")
+                .foregroundStyle(onPhoto ? .white : .secondary)
                 .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
         case .unmarked:
             EmptyView()
