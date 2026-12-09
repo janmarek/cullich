@@ -40,8 +40,6 @@ public struct MainWindow: Scene {
                     .disabled(model.targetPhotos.isEmpty)
                 Button("Show in Finder") { model.showSelectionInFinder() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
-            }
-            CommandGroup(after: .toolbar) {
                 Button("Reload Folder") { model.reload() }
                     .keyboardShortcut("r")
                 Button("Enclosing Folder") { model.openParentFolder() }
