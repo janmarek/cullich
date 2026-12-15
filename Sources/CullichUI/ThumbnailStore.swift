@@ -1,6 +1,7 @@
 import CoreGraphics
 import CullichCore
 import Foundation
+import Synchronization
 
 /// Decoded thumbnails for the grid and the filmstrip, kept in memory so scrolling back doesn't decode again.
 /// NSCache is thread-safe and drops entries under memory pressure. Swift can't verify
@@ -34,6 +35,20 @@ final class ThumbnailStore: @unchecked Sendable {
     }
 
     private func key(_ url: URL, _ pixelSize: Int) -> NSString {
-        "\(pixelSize)|\(url.path)" as NSString
+        "\(pixelSize)|\(CacheKey.of(url).path)" as NSString
+    }
+}
+
+/// Rejecting moves files without changing their pixels. A moved file keeps the cache key of where it
+/// was before, so its decoded images are found again instead of decoded again (no flash).
+enum CacheKey {
+    private static let moved = Mutex<[URL: URL]>([:])
+
+    static func of(_ url: URL) -> URL {
+        moved.withLock { $0[url] } ?? url
+    }
+
+    static func fileMoved(from old: URL, to new: URL) {
+        moved.withLock { $0[new] = $0[old] ?? old }
     }
 }

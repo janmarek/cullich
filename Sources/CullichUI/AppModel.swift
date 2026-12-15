@@ -424,6 +424,9 @@ final class AppModel {
 
     /// Swaps in the updated photo at the same position, so the grid doesn't jump.
     private func replace(_ old: PhotoGroup, with new: PhotoGroup) {
+        for (from, to) in zip(old.files, new.files) where from != to {
+            CacheKey.fileMoved(from: from, to: to)
+        }
         // By id; or, if the folder was reloaded since (ids come from the location then), by file.
         let oldFiles = Set(old.files)
         guard

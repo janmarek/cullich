@@ -258,12 +258,12 @@ private struct PhotoCanvas: View {
 
     private var screenImage: CGImage? {
         if let hit = ScreenImageStore.shared.cached(url) { return hit }
-        if let loaded, loaded.url == url { return loaded.image }
+        if let loaded, CacheKey.of(loaded.url) == CacheKey.of(url) { return loaded.image }
         return nil
     }
 
     private var fullImage: CGImage? {
-        guard let full, full.url == url else { return nil }
+        guard let full, CacheKey.of(full.url) == CacheKey.of(url) else { return nil }
         return full.image
     }
 

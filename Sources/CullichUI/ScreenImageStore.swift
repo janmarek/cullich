@@ -12,6 +12,7 @@ final class ScreenImageStore {
 
     private let cache = NSCache<NSURL, CGImage>()
     /// Decodes that have started but not finished, so the same photo is never decoded twice at once.
+    /// Keyed by `CacheKey`, like the cache.
     private var inFlight: [URL: Task<CGImage?, Never>] = [:]
 
     private init() {
@@ -26,20 +27,21 @@ final class ScreenImageStore {
     }
 
     func cached(_ url: URL) -> CGImage? {
-        cache.object(forKey: url as NSURL)
+        cache.object(forKey: CacheKey.of(url) as NSURL)
     }
 
     func image(for url: URL) async -> CGImage? {
         if let hit = cached(url) { return hit }
-        if let running = inFlight[url] { return await running.value }
+        let key = CacheKey.of(url)
+        if let running = inFlight[key] { return await running.value }
 
         let size = Self.screenPixelSize
         let task = Task { await Thumbnails.make(url: url, maxPixelSize: size) }
-        inFlight[url] = task
+        inFlight[key] = task
         let image = await task.value
-        if inFlight[url] == task { inFlight[url] = nil }  // unless it was cancelled and restarted meanwhile
+        if inFlight[key] == task { inFlight[key] = nil }  // unless it was cancelled and restarted meanwhile
         if let image {
-            cache.setObject(image, forKey: url as NSURL, cost: image.bytesPerRow * image.height)
+            cache.setObject(image, forKey: key as NSURL, cost: image.bytesPerRow * image.height)
         }
         return image
     }
@@ -50,16 +52,16 @@ final class ScreenImageStore {
         guard urls.indices.contains(index) else { return }
         let r = Self.preloadRadius
         let window = urls[max(0, index - r)...min(urls.count - 1, index + r)]
-        let wanted = Set(window)
-        for (url, task) in inFlight where !wanted.contains(url) {
+        let wanted = Set(window.map(CacheKey.of))
+        for (key, task) in inFlight where !wanted.contains(key) {
             task.cancel()
-            inFlight[url] = nil
+            inFlight[key] = nil
         }
         // Order: +1, -1, +2, -2, … (forward first, since that's the usual direction).
         for distance in 1...r {
             for neighbour in [index + distance, index - distance] where urls.indices.contains(neighbour) {
                 let url = urls[neighbour]
-                if cached(url) == nil && inFlight[url] == nil {
+                if cached(url) == nil && inFlight[CacheKey.of(url)] == nil {
                     Task { _ = await image(for: url) }
                 }
             }
