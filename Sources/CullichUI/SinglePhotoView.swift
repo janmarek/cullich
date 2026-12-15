@@ -627,6 +627,7 @@ struct FilmstripView: View {
                 withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
             }
             .onChange(of: cellSize) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
+            .onChange(of: model.orderVersion) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
         }
         // Clip the scrolling thumbnails to the glass shape, or they poke out of its rounded corners.
         .clipShape(.rect(cornerRadius: 16))
