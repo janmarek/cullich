@@ -112,7 +112,7 @@ The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode 
 - **Show the JPG** (or HEIC) by default. RAW-only photos show the RAW.
 - In the **single-photo view**, RAWs are **really rendered** with `CIRAWFilter` at default settings (scaled inside the filter to the displayed size). The camera's embedded preview has the camera's picture style (film simulation) baked in, so it looks just like the JPG. If Core Image can't render a RAW, fall back to ImageIO.
 - **Grid, compact grid and filmstrip** thumbnails of RAWs use the camera's **embedded preview** (ImageIO), because rendering is too slow for a grid.
-  - Speed check (Nov 2026, 26 MP RAF): rendering ≈ 150 ms per thumbnail and ≈ 270 ms at screen size (hidden by the ±5 preload); the embedded preview ≈ 25–40 ms per thumbnail.
+  - Speed check (Nov 2026, 26 MP RAF): rendering ≈ 150 ms per thumbnail and ≈ 270 ms at screen size (hidden by the ±3 preload); the embedded preview ≈ 25–40 ms per thumbnail.
 - Respect EXIF orientation (`kCGImageSourceCreateThumbnailWithTransform`).
 
 ## Ordering by capture time
@@ -129,11 +129,11 @@ Read metadata with `CGImageSourceCopyPropertiesAtIndex`, which reads only the he
 ## Performance
 
 Use ImageIO for everything image-related, except rendering RAWs (`CIRAWFilter`). Thumbnails come from `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceThumbnailMaxPixelSize`, sized to what's displayed.
-- **Single-photo view**: decode at screen size, never full resolution. Keep **5 previous and 5 next** photos preloaded. When a photo is preloaded, → must show it instantly.
+- **Single-photo view**: decode at screen size, never full resolution. Keep **3 previous and 3 next** photos preloaded. When a photo is preloaded, → must show it instantly.
 - Cache with `NSCache`, one for thumbnails and one for screen-size images.
 - All decoding and file work happens off the main thread. The UI never freezes.
 - Start with SwiftUI `LazyVGrid`. Switch to an AppKit `NSCollectionView` only if scrolling a 1,000+ photo folder is visibly slow.
-  - Speed check (Nov 2026): the biggest folder has 550 files (421 photos). Folder tree 150 ms, listing < 30 ms, all EXIF dates ≈ 110 ms. A 26 MP Fuji JPG takes ≈ 100–120 ms to thumbnail (subsampling doesn't help) and ≈ 190–280 ms at screen size, hidden by the ±5 preload. `LazyVGrid` stays.
+  - Speed check (Nov 2026): the biggest folder has 550 files (421 photos). Folder tree 150 ms, listing < 30 ms, all EXIF dates ≈ 110 ms. A 26 MP Fuji JPG takes ≈ 100–120 ms to thumbnail (subsampling doesn't help) and ≈ 190–280 ms at screen size, hidden by the ±3 preload. `LazyVGrid` stays.
 - Square crops (compact grid, filmstrip) decode thumbnails 1.5× the cell size, so 3:2 photos aren't upscaled.
 - No folder watching. If files changed in Finder, Cmd+R reloads the current folder.
 

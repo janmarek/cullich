@@ -8,7 +8,7 @@ final class ScreenImageStore {
     static let shared = ScreenImageStore()
 
     /// How many photos to keep ready on each side of the current one.
-    static let preloadRadius = 5
+    static let preloadRadius = 3
 
     private let cache = NSCache<NSURL, CGImage>()
     /// Decodes that have started but not finished, so the same photo is never decoded twice at once.
@@ -16,7 +16,7 @@ final class ScreenImageStore {
     private var inFlight: [URL: Task<CGImage?, Never>] = [:]
 
     private init() {
-        cache.totalCostLimit = 1024 * 1024 * 1024  // ~40 screen-size images on a Retina screen
+        cache.totalCostLimit = 512 * 1024 * 1024  // ~20 screen-size images: the ±3 preload plus recent ones
     }
 
     /// The longest side of the screen in pixels: decoding any bigger is wasted work.
