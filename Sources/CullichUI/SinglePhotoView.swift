@@ -83,17 +83,21 @@ struct SinglePhotoView: View {
     }
 }
 
-/// Toolbar while a photo is open: the shared view-mode items, then a pill with zoom, info and
-/// filmstrip. Each one mirrors a key, shown in its tooltip. Full screen is left to the green
-/// window button (and ⌃⌘F).
+/// Toolbar while a photo is open: a back button and the photo's name on the left; the shared
+/// filter and RAW items, then a pill with zoom, info and filmstrip on the right. Each one mirrors a
+/// key, shown in its tooltip. Full screen is left to the green window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
     @State private var showsZoomPanel = false
 
     var body: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button("Back", systemImage: "chevron.left") { model.closePhoto() }
+                .help("Back to the grid (Esc)")
+        }
         // The photo's name and subtitle on one line of glass, where the window title would be:
         // the same height as the other pills.
-        ToolbarItem(placement: .navigation) {
+        ToolbarItem {
             HStack(spacing: 8) {
                 Text(model.selectedPhoto?.baseName ?? "").fontWeight(.semibold)
                 Text(subtitle).foregroundStyle(.secondary).monospacedDigit()
@@ -101,7 +105,8 @@ struct SinglePhotoToolbar: ToolbarContent {
             .lineLimit(1)
             .padding(.horizontal, 14)
         }
-        ViewModeToolbar(model: model)
+        ToolbarSpacer(.flexible)
+        AppOptionsToolbar(model: model)
         // The second pill: options of the photo view.
         ToolbarItemGroup {
             // Shows the zoom level; clicking opens Fit / Cover and the zoom slider.
