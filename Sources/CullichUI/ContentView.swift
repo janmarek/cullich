@@ -85,16 +85,20 @@ private struct FolderView: View {
             AppOptionsToolbar(model: model)
             // The second pill: options of the grid.
             ToolbarItemGroup {
-                Toggle("Square Crops", systemImage: "rectangle.arrowtriangle.2.inward", isOn: compact)
-                    .help("Square crops, tightly packed")
+                // Like Photos: a plain button whose arrows show the current look, outward for whole
+                // photos with names, inward for square crops.
+                let isCompact = model.viewMode == .compact
+                Button(
+                    "Square Crops",
+                    systemImage: isCompact ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward"
+                ) {
+                    model.viewMode = isCompact ? .grid : .compact
+                }
+                .help(isCompact ? "Show whole photos with names" : "Show square crops, tightly packed")
                 Toggle("Group by Day", systemImage: "calendar", isOn: $model.groupByDay)
                     .help("Group by day")
             }
         }
-    }
-
-    private var compact: Binding<Bool> {
-        Binding(get: { model.viewMode == .compact }, set: { model.viewMode = $0 ? .compact : .grid })
     }
 }
 

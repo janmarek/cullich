@@ -54,7 +54,7 @@ Native, modern macOS:
 - **Appearance follows the system** (light or dark). Use semantic system colours only.
 
 ### Folder view (default)
-A folder has three **view modes**: **Grid**, **Compact** (toggled with a button in the toolbar) and **Photo** (the single-photo view below, opened from the grid and left with its back button).
+A folder has three **view modes**: **Grid**, **Compact** (switched with a button in the toolbar) and **Photo** (the single-photo view below, opened from the grid and left with its back button).
 
 - `NavigationSplitView`:
   - **Sidebar**: the folder tree of `~/Pictures`. At the root, year folders come **newest first**, then the other folders A–Z. Inside a folder, children are sorted A–Z naturally (`1-1`, `4-velikonoce-svetr`, `5-viden`). Selecting a folder shows its photos.
@@ -63,7 +63,7 @@ A folder has three **view modes**: **Grid**, **Compact** (toggled with a button 
     - A folder's subfolders (never `_rejected/`) show as tiles **before** its photos, like Finder; double-click one to open it. If a folder has no photos of its own (e.g. a year folder), it shows only the tiles.
   - **Footer (glass)**: counts on the left (`480 photos · 32 ♥ · 51 rejected`) and a **thumbnail size slider** on the right. Pinching the grid on the trackpad does the same.
 - **Toolbar** (labels are icons with tooltips), laid out the same in every view mode: on the right **one glass pill with the app options** (filter and Show RAW) and **a second pill with the current mode's options** (Grid and Compact: square crops and group by day; Photo: size, info, filmstrip).
-  - Square crops toggle (`rectangle.arrowtriangle.2.inward`, like Photos): switches between Grid and Compact.
+  - Square crops button, like Photos: switches between Grid and Compact. Not highlighted; its arrows show the current look (`rectangle.arrowtriangle.2.outward` in Grid, `…inward` in Compact).
   - Filter: one icon that opens a menu (while a filter is on, white lines in a filled accent circle): *All* / *Favorites* / *Unmarked* / *Rejected*, also in Photo mode. *All* shows rejected photos dimmed. When a marked photo stops matching the filter, it disappears and the next photo is selected.
   - Group by day toggle. Day sections have headers like "Saturday 14 November 2026 · 212 photos".
   - Show RAW toggle (`R`), also in Photo mode. It applies everywhere (grid, filmstrip, photo, copy, drag) until switched off; not persisted. The photo view's subtitle shows `RAF shown` while the RAW is shown.
