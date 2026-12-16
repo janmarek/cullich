@@ -297,6 +297,14 @@ private struct PhotoCanvas: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: baseRect.width, height: baseRect.height)
+                        // Only between the toolbar and the filmstrip, so dragging the toolbar
+                        // moves just the window.
+                        .contentShape(
+                            .interaction,
+                            Path(
+                                rect(image, percent: nil).intersection(fitRect)
+                                    .offsetBy(dx: -baseRect.minX, dy: -baseRect.minY))
+                        )
                         // Only while not zoomed: when zoomed, dragging pans instead.
                         .draggable(url)
                         .offset(y: baseRect.minY)
