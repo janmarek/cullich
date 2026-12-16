@@ -129,6 +129,9 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
             }
             .help(isRejected ? "Move back from _rejected (X)" : "Reject: move to _rejected (X)")
             .disabled(model.targetPhotos.isEmpty)
+            ShareLink(items: model.targetPhotos.map { model.displayURL(for: $0) })
+                .help("Share")
+                .disabled(model.targetPhotos.isEmpty)
         }
     }
 
