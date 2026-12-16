@@ -29,6 +29,7 @@ final class AppModel {
         static let filter = "filter"
         static let photoFit = "photoFit"
         static let filmstripSize = "filmstripSize"
+        static let showsInfo = "showsInfo"
     }
 
     private let defaults = UserDefaults.standard
@@ -107,7 +108,9 @@ final class AppModel {
         didSet { defaults.set(filmstripCellSize, forKey: Keys.filmstripSize) }
     }
     static let filmstripCellSizes: ClosedRange<Double> = 48...240
-    var showsInfo = false
+    var showsInfo: Bool {
+        didSet { defaults.set(showsInfo, forKey: Keys.showsInfo) }
+    }
     /// Fit or Cover, for photos that aren't zoomed (persisted). Choosing one ends any zoom.
     var photoFit: PhotoFit {
         didSet {
@@ -173,6 +176,7 @@ final class AppModel {
         let stripSize = defaults.double(forKey: Keys.filmstripSize)
         filmstripCellSize = stripSize > 0 ? stripSize : 96
         groupByDay = defaults.bool(forKey: Keys.groupByDay)
+        showsInfo = defaults.bool(forKey: Keys.showsInfo)
         gridMode = defaults.string(forKey: Keys.gridMode).flatMap(ViewMode.init) ?? .grid
         filter = defaults.string(forKey: Keys.filter).flatMap(PhotoFilter.init) ?? .all
         photoFit = defaults.string(forKey: Keys.photoFit).flatMap(PhotoFit.init) ?? .cover
