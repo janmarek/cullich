@@ -574,8 +574,13 @@ struct FilmstripView: View {
     /// The thumbnail size when the current resize drag began.
     @State private var resizeStart: Double?
     @State private var position = ScrollPosition(idType: String.self)
-    /// The current photo, if a click here picked it: it's already in view, so it isn't centred.
-    @State private var clickedID: String?
+    /// The part of the row that's on screen, in the row's coordinates.
+    @State private var visibleRect: CGRect = .zero
+    /// The current photo, if a click picked it while its whole thumbnail was in view: it stays put.
+    @State private var clickedInViewID: String?
+
+    private static let spacing: CGFloat = 4
+    private static let inset: CGFloat = 8
 
     /// The whole bar including its outer padding; the photo view keeps a fitted photo above it.
     static func barHeight(_ cellSize: CGFloat) -> CGFloat { cellSize + 12 + 20 }
@@ -595,7 +600,7 @@ struct FilmstripView: View {
     var body: some View {
         let cellSize = model.filmstripCellSize
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 4) {
+            LazyHStack(spacing: Self.spacing) {
                 ForEach(model.visiblePhotos) { photo in
                     let url = model.displayURL(for: photo)
                     FilmstripCell(
@@ -613,21 +618,22 @@ struct FilmstripView: View {
                 }
             }
             .scrollTargetLayout()
-            .padding(.horizontal, 8)
+            .padding(.horizontal, Self.inset)
             .padding(.vertical, 6)
             .dragContainer(for: URL.self, itemID: \.self) { urls in urls }
             .dragContainerSelection(model.targetPhotos.map { model.displayURL(for: $0) })
         }
         .scrollPosition($position)
+        .onScrollGeometryChange(for: CGRect.self, of: \.visibleRect) { visibleRect = $1 }
         .scrollIndicators(.never)
         // minWidth 0: never wider than the window, however many photos there are; scroll instead.
         .frame(minWidth: 0, maxWidth: .infinity)
         .frame(height: cellSize + 12)
         .onAppear { scrollToCurrent() }
         .onChange(of: model.selectedPhotoID) {
-            let clicked = model.selectedPhotoID == clickedID
-            clickedID = nil
-            withAnimation(.easeOut(duration: 0.15)) { scrollToCurrent(centred: !clicked) }
+            let stays = model.selectedPhotoID == clickedInViewID
+            clickedInViewID = nil
+            if !stays { withAnimation(.easeOut(duration: 0.15)) { scrollToCurrent() } }
         }
         .onChange(of: cellSize) { scrollToCurrent() }
         .onChange(of: model.orderVersion) { scrollToCurrent() }
@@ -642,13 +648,21 @@ struct FilmstripView: View {
         let flags = NSEvent.modifierFlags
         let before = model.selectedPhotoID
         model.click(photo.id, kind: flags.contains(.command) ? .toggle : flags.contains(.shift) ? .range : .plain)
-        if model.selectedPhotoID != before { clickedID = model.selectedPhotoID }
+        if let current = model.selectedPhotoID, current != before, isFullyInView(current) {
+            clickedInViewID = current
+        }
     }
 
-    /// Centred, or (after a click) scrolled only as far as needed to show the whole thumbnail.
-    private func scrollToCurrent(centred: Bool = true) {
-        guard let id = model.selectedPhotoID else { return }
-        position.scrollTo(id: id, anchor: centred ? .center : nil)
+    /// The cells all have the same width, so a thumbnail's place in the row follows from its index.
+    private func isFullyInView(_ id: String) -> Bool {
+        guard let index = model.visiblePhotos.firstIndex(where: { $0.id == id }) else { return false }
+        let cellSize = model.filmstripCellSize
+        let minX = Self.inset + CGFloat(index) * (cellSize + Self.spacing)
+        return visibleRect.minX <= minX && minX + cellSize <= visibleRect.maxX
+    }
+
+    private func scrollToCurrent() {
+        if let id = model.selectedPhotoID { position.scrollTo(id: id, anchor: .center) }
     }
 
     /// An invisible strip along the top edge of the glass: drag it up or down to resize.
