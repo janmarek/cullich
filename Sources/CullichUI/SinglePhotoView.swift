@@ -548,7 +548,7 @@ private struct InfoOverlay: View {
                 Text(Self.dateFormatter.string(from: date))
             }
             if let current {
-                if let camera = current.camera { Text(camera) }
+                if let camera = current.cameraText { Text(camera) }
                 let settings = [current.shutterText, current.apertureText, current.isoText, current.focalLengthText]
                     .compactMap { $0 }
                 if !settings.isEmpty { Text(settings.joined(separator: "  ·  ")) }
