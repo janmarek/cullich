@@ -28,6 +28,7 @@ struct SinglePhotoView: View {
             }
             if model.showsFilmstrip { FilmstripView() }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         // The ZStack itself stays below the toolbar (only the canvas reaches under it), so its top
         // in window coordinates is the toolbar's height.
         .onGeometryChange(for: CGFloat.self) {
@@ -38,7 +39,6 @@ struct SinglePhotoView: View {
         .overlay(alignment: .topLeading) {
             if model.showsInfo, let photo = model.selectedPhoto { InfoOverlay(photo: photo) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         // The window title (Window menu, Mission Control). The toolbar shows it in a bubble instead,
         // since plain text over a Cover photo can't be read.
         .navigationTitle(model.selectedPhoto?.baseName ?? "")
