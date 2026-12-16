@@ -50,7 +50,8 @@ struct PhotoGridView: View {
                 ) {
                     ForEach(model.sections) { section in
                         Section {
-                            ForEach(section.photos) { photo in
+                            // By value: inside the drag container, a changed photo with the same id stayed stale.
+                            ForEach(section.photos, id: \.self) { photo in
                                 let url = model.displayURL(for: photo)
                                 ThumbnailCell(
                                     photo: photo,
