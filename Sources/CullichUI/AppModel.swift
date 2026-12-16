@@ -88,7 +88,7 @@ final class AppModel {
                     viewMode = oldValue  // nothing to show
                     return
                 }
-                selectedIDs = [current]  // the single-photo view always acts on the photo it shows
+                selectedIDs = [current]  // the single-photo view starts from just the photo it shows
             } else {
                 gridMode = viewMode
                 zoomPercent = nil
@@ -227,20 +227,34 @@ final class AppModel {
 
     enum ClickKind { case plain, toggle, range }
 
-    /// A click in the grid: plain, Cmd (add/remove one) or Shift (range from the current photo).
+    /// A click in the grid or the filmstrip: plain, Cmd (add/remove one) or Shift (range from the
+    /// current photo). The last selected photo can't be removed.
     func click(_ id: String, kind: ClickKind) {
         switch kind {
         case .plain:
             select(id)
         case .toggle:
-            if selectedIDs.contains(id) { selectedIDs.remove(id) } else { selectedIDs.insert(id) }
-            selectedPhotoID = id
+            if !selectedIDs.contains(id) {
+                selectedIDs.insert(id)
+                selectedPhotoID = id
+            } else if selectedIDs.count > 1 {
+                selectedIDs.remove(id)
+                if selectedPhotoID == id { selectedPhotoID = nearestSelected(to: id) }
+            }
         case .range:
             guard let anchor = selectedIndex, let clicked = visiblePhotos.firstIndex(where: { $0.id == id })
             else { return select(id) }
             let range = min(anchor, clicked)...max(anchor, clicked)
             selectedIDs = Set(visiblePhotos[range].map(\.id))  // the current photo stays the anchor
         }
+    }
+
+    private func nearestSelected(to id: String) -> String? {
+        guard let index = visiblePhotos.firstIndex(where: { $0.id == id }) else { return selectedIDs.first }
+        return visiblePhotos.indices
+            .filter { selectedIDs.contains(visiblePhotos[$0].id) }
+            .min { abs($0 - index) < abs($1 - index) }
+            .map { visiblePhotos[$0].id }
     }
 
     func selectAll() {
@@ -273,15 +287,14 @@ final class AppModel {
         photo.displayURL(showingRaw: showsRaw)
     }
 
-    /// What copy, drag and marking act on: the selection in grid order, or the photo on screen.
+    /// What copy, drag and marking act on: the selection, in order.
     var targetPhotos: [PhotoGroup] {
-        if isViewingPhoto { return selectedPhoto.map { [$0] } ?? [] }
-        return visiblePhotos.filter { selectedIDs.contains($0.id) }
+        visiblePhotos.filter { selectedIDs.contains($0.id) }
     }
 
     /// The photos a right-click acts on: the whole selection if the clicked photo is part of it.
     func contextTargets(_ photo: PhotoGroup) -> [PhotoGroup] {
-        selectedIDs.contains(photo.id) && !isViewingPhoto ? targetPhotos : [photo]
+        selectedIDs.contains(photo.id) ? targetPhotos : [photo]
     }
 
     /// Opens Finder with every file of these photos selected (JPG and RAW).
@@ -489,7 +502,7 @@ final class AppModel {
                 return photo
             }
             // The first photo by date, so it's picked only now that they're sorted.
-            if isViewingPhoto && selectedPhotoID == nil, let first = visiblePhotos.first { select(first.id) }
+            if selectedPhotoID == nil, let first = visiblePhotos.first { select(first.id) }
             orderVersion += 1
         }
     }

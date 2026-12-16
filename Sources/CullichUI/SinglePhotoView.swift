@@ -1,4 +1,4 @@
-import AppKit  // NSEvent, for two-finger scrolling
+import AppKit  // NSEvent, for two-finger scrolling and modifier keys
 import CullichCore
 import SwiftUI
 
@@ -22,8 +22,8 @@ struct SinglePhotoView: View {
                     bottomInset: model.showsFilmstrip ? FilmstripView.barHeight(model.filmstripCellSize) : 0
                 )
                 .contextMenu {
-                    Button("Open in Editor") { model.openInEditor([photo]) }
-                    Button("Show in Finder") { model.showInFinder([photo]) }
+                    Button("Open in Editor") { model.openInEditor(model.contextTargets(photo)) }
+                    Button("Show in Finder") { model.showInFinder(model.contextTargets(photo)) }
                 }
             }
             if model.showsFilmstrip { FilmstripView() }
@@ -565,13 +565,15 @@ private struct InfoOverlay: View {
     }
 }
 
-/// A row of thumbnails along the bottom; the current photo is highlighted and kept centred.
-/// Dragging its top edge makes the thumbnails bigger or smaller.
+/// A row of thumbnails along the bottom; the selected photos are highlighted and the current one kept
+/// centred. Cmd+click and Shift+click select more, like the grid. Dragging its top edge makes the
+/// thumbnails bigger or smaller.
 struct FilmstripView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
     /// The thumbnail size when the current resize drag began.
     @State private var resizeStart: Double?
+    @State private var position = ScrollPosition(idType: String.self)
 
     /// The whole bar including its outer padding; the photo view keeps a fitted photo above it.
     static func barHeight(_ cellSize: CGFloat) -> CGFloat { cellSize + 12 + 20 }
@@ -590,44 +592,55 @@ struct FilmstripView: View {
 
     var body: some View {
         let cellSize = model.filmstripCellSize
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 4) {
-                    ForEach(model.visiblePhotos) { photo in
-                        let url = model.displayURL(for: photo)
-                        FilmstripCell(
-                            photo: photo, url: url, size: cellSize,
-                            pixelSize: Self.pixelSize(cellSize: cellSize, scale: displayScale),
-                            isCurrent: photo.id == model.selectedPhotoID
-                        )
-                        .id(photo.id)
-                        .draggable(url)
-                        .contextMenu {
-                            Button("Open in Editor") { model.openInEditor([photo]) }
-                            Button("Show in Finder") { model.showInFinder([photo]) }
-                        }
-                        .onTapGesture { model.select(photo.id) }
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 4) {
+                ForEach(model.visiblePhotos) { photo in
+                    let url = model.displayURL(for: photo)
+                    FilmstripCell(
+                        photo: photo, url: url, size: cellSize,
+                        pixelSize: Self.pixelSize(cellSize: cellSize, scale: displayScale),
+                        isSelected: model.selectedIDs.contains(photo.id)
+                    )
+                    .id(photo.id)
+                    .draggable(containerItemID: url)
+                    .contextMenu {
+                        Button("Open in Editor") { model.openInEditor(model.contextTargets(photo)) }
+                        Button("Show in Finder") { model.showInFinder(model.contextTargets(photo)) }
+                    }
+                    .onTapGesture {
+                        let flags = NSEvent.modifierFlags
+                        model.click(
+                            photo.id,
+                            kind: flags.contains(.command) ? .toggle : flags.contains(.shift) ? .range : .plain)
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
             }
-            .scrollIndicators(.never)
-            // minWidth 0: never wider than the window, however many photos there are; scroll instead.
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .frame(height: cellSize + 12)
-            .onAppear { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
-            .onChange(of: model.selectedPhotoID) {
-                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
-            }
-            .onChange(of: cellSize) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
-            .onChange(of: model.orderVersion) { proxy.scrollTo(model.selectedPhotoID, anchor: .center) }
+            .scrollTargetLayout()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .dragContainer(for: URL.self, itemID: \.self) { urls in urls }
+            .dragContainerSelection(model.targetPhotos.map { model.displayURL(for: $0) })
         }
+        .scrollPosition($position)
+        .scrollIndicators(.never)
+        // minWidth 0: never wider than the window, however many photos there are; scroll instead.
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .frame(height: cellSize + 12)
+        .onAppear { centreCurrent() }
+        .onChange(of: model.selectedPhotoID) {
+            withAnimation(.easeOut(duration: 0.15)) { centreCurrent() }
+        }
+        .onChange(of: cellSize) { centreCurrent() }
+        .onChange(of: model.orderVersion) { centreCurrent() }
         // Clip the scrolling thumbnails to the glass shape, or they poke out of its rounded corners.
         .clipShape(.rect(cornerRadius: 16))
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
         .overlay(alignment: .top) { resizeHandle }
         .padding(10)
+    }
+
+    private func centreCurrent() {
+        if let id = model.selectedPhotoID { position.scrollTo(id: id, anchor: .center) }
     }
 
     /// An invisible strip along the top edge of the glass: drag it up or down to resize.
@@ -660,7 +673,7 @@ private struct FilmstripCell: View {
     let url: URL
     let size: CGFloat
     let pixelSize: Int
-    let isCurrent: Bool
+    let isSelected: Bool
     @State private var image: CGImage?
 
     var body: some View {
@@ -682,7 +695,7 @@ private struct FilmstripCell: View {
                 .padding(7)
         }
         .overlay {
-            if isCurrent {
+            if isSelected {
                 RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 3)
             }
         }
