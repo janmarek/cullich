@@ -396,10 +396,11 @@ final class AppModel {
         }
     }
 
-    var countsText: String {
+    var countsText: AttributedString {
         let favorites = photos.count { $0.mark == .favorite }
         let rejected = photos.count(where: \.isRejected)
-        return "\(photos.count) photos · \(favorites) ♥ · \(rejected) rejected"
+        return AttributedString(
+            localized: "^[\(photos.count) photo](inflect: true) · \(favorites) ♥ · \(rejected) rejected")
     }
 
     // MARK: Private: marking
