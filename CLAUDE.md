@@ -78,7 +78,7 @@ The *Photo* view mode. Open it with Space, Enter, double-click or the view-mode 
 - **Swipe**: a two-finger swipe left or right on the trackpad (over a photo that isn't zoomed) goes to the next or previous photo, one photo per swipe.
 - **Size**: a photo that isn't zoomed is shown at **Cover** size (the whole photo in the whole window, under the glass toolbar and filmstrip; the default) or **Fit** size (the whole photo between the toolbar and the filmstrip). The size button in the toolbar opens a popover with a Fit / Cover segmented control and a zoom slider. Fit or Cover is remembered (`UserDefaults`); the zoom resets on every photo.
 - **Zoom**: moving the slider (from the Fit or Cover size up to 400%, around the middle), pinching on the trackpad (around the fingers) or `Z` (100%, where the mouse is; again = back to Fit or Cover) zooms in; while zoomed, neither Fit nor Cover is selected. Picking Fit or Cover, or zooming back down to it, ends the zoom. Pan with a two-finger scroll or a drag; every edge of the photo can be panned into clear view. The size or level shows in the toolbar. A zoomed photo fills the whole window, running under the glass toolbar (which has no background in this view) and the filmstrip.
-- **Info overlay** (`I`): file names, capture date and time, camera, shutter speed, aperture, ISO, focal length, and position (`123 / 480`).
+- **Info overlay** (`I`): file names, capture date and time, camera, shutter speed, aperture, ISO and focal length.
 - Space or Esc goes back to the grid (or compact grid) with the current photo selected.
 
 ### Keyboard

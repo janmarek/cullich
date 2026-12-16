@@ -526,10 +526,9 @@ private struct BlurredBackdrop: View {
     }
 }
 
-/// File names, capture time, camera settings and position, on glass in the top-left corner.
+/// File names, capture time and camera settings, on glass in the top-left corner.
 private struct InfoOverlay: View {
     let photo: PhotoGroup
-    @Environment(AppModel.self) private var model
     @State private var info: (id: String, info: PhotoInfo)?
 
     private static let dateFormatter: DateFormatter = {
@@ -553,11 +552,6 @@ private struct InfoOverlay: View {
                 let settings = [current.shutterText, current.apertureText, current.isoText, current.focalLengthText]
                     .compactMap { $0 }
                 if !settings.isEmpty { Text(settings.joined(separator: "  ·  ")) }
-            }
-            if let index = model.selectedIndex {
-                Text("\(index + 1) / \(model.visiblePhotos.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
             }
         }
         .font(.callout)
