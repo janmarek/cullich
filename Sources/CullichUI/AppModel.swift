@@ -30,6 +30,7 @@ final class AppModel {
         static let photoFit = "photoFit"
         static let filmstripSize = "filmstripSize"
         static let showsInfo = "showsInfo"
+        static let showsFilmstrip = "showsFilmstrip"
     }
 
     private let defaults = UserDefaults.standard
@@ -102,7 +103,9 @@ final class AppModel {
     }
     var isViewingPhoto: Bool { viewMode == .photo }
 
-    var showsFilmstrip = true
+    var showsFilmstrip: Bool {
+        didSet { defaults.set(showsFilmstrip, forKey: Keys.showsFilmstrip) }
+    }
     /// Size of the filmstrip's square thumbnails, changed by dragging its top edge (persisted).
     var filmstripCellSize: Double {
         didSet { defaults.set(filmstripCellSize, forKey: Keys.filmstripSize) }
@@ -177,6 +180,7 @@ final class AppModel {
         filmstripCellSize = stripSize > 0 ? stripSize : 96
         groupByDay = defaults.bool(forKey: Keys.groupByDay)
         showsInfo = defaults.bool(forKey: Keys.showsInfo)
+        showsFilmstrip = defaults.object(forKey: Keys.showsFilmstrip) as? Bool ?? true
         gridMode = defaults.string(forKey: Keys.gridMode).flatMap(ViewMode.init) ?? .grid
         filter = defaults.string(forKey: Keys.filter).flatMap(PhotoFilter.init) ?? .all
         photoFit = defaults.string(forKey: Keys.photoFit).flatMap(PhotoFit.init) ?? .cover

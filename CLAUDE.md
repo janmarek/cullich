@@ -36,7 +36,7 @@ The camera shoots RAW+JPG, so every photo is two files: `DSCF1234.JPG` + `DSCF12
 - Jan empties `_rejected/` manually in Finder.
 
 ### App-local state
-- Use `UserDefaults` for the last selected folder and photo, thumbnail size, filmstrip size, grid or compact mode, filter, date grouping, Fit or Cover and whether the info overlay is shown.
+- Use `UserDefaults` for the last selected folder and photo, thumbnail size, filmstrip size, grid or compact mode, filter, date grouping, Fit or Cover, and whether the info overlay and the filmstrip are shown.
 - **Nothing app-specific is written into photo folders.**
 
 ## Hard safety rules
