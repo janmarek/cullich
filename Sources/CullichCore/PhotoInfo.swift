@@ -44,7 +44,6 @@ public struct PhotoInfo: Sendable, Equatable {
         else { return nil }
         let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
         let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
-        let aux = properties[kCGImagePropertyExifAuxDictionary] as? [CFString: Any] ?? [:]
         let make = tiff[kCGImagePropertyTIFFMake] as? String
         let model = tiff[kCGImagePropertyTIFFModel] as? String
 
@@ -52,8 +51,7 @@ public struct PhotoInfo: Sendable, Equatable {
             camera: cameraName(make: make, model: model),
             lens: lensName(
                 make: exif[kCGImagePropertyExifLensMake] as? String,
-                model: exif[kCGImagePropertyExifLensModel] as? String
-                    ?? aux[kCGImagePropertyExifAuxLensModel] as? String,
+                model: exif[kCGImagePropertyExifLensModel] as? String,
                 cameraMake: make, cameraModel: model),
             exposureTime: exif[kCGImagePropertyExifExposureTime] as? Double,
             fNumber: exif[kCGImagePropertyExifFNumber] as? Double,

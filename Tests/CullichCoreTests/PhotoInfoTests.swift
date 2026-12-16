@@ -54,9 +54,6 @@ struct PhotoInfoTests {
             PhotoInfo.lensName(
                 make: "Apple", model: "iPhone 14 back dual wide camera 5.7mm f/1.5", cameraMake: "Apple",
                 cameraModel: "iPhone 14") == "back dual wide camera 5.7mm f/1.5")
-        #expect(
-            PhotoInfo.lensName(make: nil, model: "70.0-300.0 mm", cameraMake: "Canon", cameraModel: "Canon EOS 600D")
-                == "70.0-300.0 mm")
         #expect(PhotoInfo.lensName(make: "FUJIFILM", model: " ", cameraMake: "FUJIFILM", cameraModel: "X-T3") == nil)
     }
 }
