@@ -362,6 +362,17 @@ final class AppModel {
         mark { photos in photos.allSatisfy { $0.mark == .rejected } ? .unmarked : .rejected }
     }
 
+    /// Whether the favorite and reject buttons show filled icons (and so undo the mark when clicked).
+    var selectionIsAllFavorite: Bool {
+        let photos = targetPhotos
+        return !photos.isEmpty && photos.allSatisfy { $0.mark == .favorite }
+    }
+
+    var selectionIsAllRejected: Bool {
+        let photos = targetPhotos
+        return !photos.isEmpty && photos.allSatisfy { $0.mark == .rejected }
+    }
+
     /// `U`: no favorite, not rejected.
     func unmark() {
         mark { _ in .unmarked }

@@ -83,8 +83,8 @@ struct SinglePhotoView: View {
     }
 }
 
-/// Toolbar while a photo is open: a back button and the photo's name on the left; the shared
-/// filter and RAW items, then a pill with zoom, info and filmstrip on the right. Each one mirrors a
+/// Toolbar while a photo is open: a back button and the photo's name on the left; on the right the
+/// shared view pill (with zoom, info and filmstrip as this view's options) and favorite and reject. Each one mirrors a
 /// key, shown in its tooltip. Full screen is left to the green window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
@@ -106,9 +106,7 @@ struct SinglePhotoToolbar: ToolbarContent {
             .padding(.horizontal, 14)
         }
         ToolbarSpacer(.flexible)
-        AppOptionsToolbar(model: model)
-        // The second pill: options of the photo view.
-        ToolbarItemGroup {
+        ViewAndActionsToolbar(model: model) {
             // Shows the zoom level; clicking opens Fit / Cover and the zoom slider.
             Button {
                 showsZoomPanel.toggle()
@@ -133,15 +131,11 @@ struct SinglePhotoToolbar: ToolbarContent {
 }
 
 extension SinglePhotoToolbar {
-    /// "123 / 480", the photo's mark, its type ("JPG+RAF"), and "RAF shown" while R shows the RAW of a pair.
+    /// "123 / 480", the photo's type ("JPG+RAF"), and "RAF shown" while R shows the RAW of a pair.
+    /// The mark shows in the favorite and reject buttons.
     private var subtitle: String {
         guard let index = model.selectedIndex, let photo = model.selectedPhoto else { return "" }
         var parts = ["\(index + 1) / \(model.visiblePhotos.count)"]
-        switch photo.mark {
-        case .favorite: parts.append("♥ Favorite")
-        case .rejected: parts.append("Rejected")
-        case .unmarked: break
-        }
         parts.append(photo.badge)
         if model.showsRaw, let raw = photo.rawURL, photo.previewURL != nil {
             parts.append("\(raw.pathExtension.uppercased()) shown")
@@ -320,8 +314,8 @@ private struct PhotoCanvas: View {
                 image: FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale)
                     ?? screenImage)
         }
-        // A rejected photo shows like any other, so it can be judged again; the title says
-        // "Rejected", and the grid and filmstrip dim it.
+        // A rejected photo shows like any other, so it can be judged again; the reject button is
+        // filled, and the grid and filmstrip dim it.
         .contentShape(.rect)
         .onGeometryChange(for: CGSize.self) {
             $0.size

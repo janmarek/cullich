@@ -82,9 +82,7 @@ private struct FolderView: View {
         }
         .navigationTitle(model.selectedFolder?.name ?? "Cullich")
         .toolbar {
-            AppOptionsToolbar(model: model)
-            // The second pill: options of the grid.
-            ToolbarItemGroup {
+            ViewAndActionsToolbar(model: model) {
                 // Like Photos: a plain button whose arrows show the current look, outward for whole
                 // photos with names, inward for square crops.
                 let isCompact = model.viewMode == .compact
@@ -102,10 +100,11 @@ private struct FolderView: View {
     }
 }
 
-/// Toolbar items shared by the grid and the photo view: one pill with the filter and the RAW
-/// toggle. Each adds a second pill with its own options after it.
-struct AppOptionsToolbar: ToolbarContent {
+/// The right side of the toolbar in every view mode: a pill with the view options (the filter and
+/// the RAW toggle, then the mode's own options), and a pill with favorite and reject.
+struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
     @Bindable var model: AppModel
+    @ViewBuilder var modeOptions: ModeOptions
 
     var body: some ToolbarContent {
         // Items in one ToolbarItemGroup share one glass pill.
@@ -113,9 +112,24 @@ struct AppOptionsToolbar: ToolbarContent {
             filterMenu
             Toggle("Show RAW", systemImage: "r.square", isOn: $model.showsRaw)
                 .help("Show, copy and drag the RAW instead of the JPG (R)")
+            modeOptions
         }
-        // A gap, so the view's own options get a pill of their own.
         ToolbarSpacer(.fixed)
+        // Like Photos: the icon fills when the whole selection has the mark, and clicking then removes it.
+        ToolbarItemGroup {
+            let isFavorite = model.selectionIsAllFavorite
+            Button(isFavorite ? "Unfavorite" : "Favorite", systemImage: isFavorite ? "heart.fill" : "heart") {
+                model.toggleFavorite()
+            }
+            .help(isFavorite ? "Unfavorite (P)" : "Favorite (P)")
+            .disabled(model.targetPhotos.isEmpty)
+            let isRejected = model.selectionIsAllRejected
+            Button(isRejected ? "Unreject" : "Reject", systemImage: isRejected ? "x.square.fill" : "x.square") {
+                model.toggleReject()
+            }
+            .help(isRejected ? "Move back from _rejected (X)" : "Reject: move to _rejected (X)")
+            .disabled(model.targetPhotos.isEmpty)
+        }
     }
 
     private var filterMenu: some View {
