@@ -574,6 +574,8 @@ struct FilmstripView: View {
     /// The thumbnail size when the current resize drag began.
     @State private var resizeStart: Double?
     @State private var position = ScrollPosition(idType: String.self)
+    /// The current photo, if a click here picked it: it's already in view, so it isn't centred.
+    @State private var clickedID: String?
 
     /// The whole bar including its outer padding; the photo view keeps a fitted photo above it.
     static func barHeight(_ cellSize: CGFloat) -> CGFloat { cellSize + 12 + 20 }
@@ -607,12 +609,7 @@ struct FilmstripView: View {
                         Button("Open in Editor") { model.openInEditor(model.contextTargets(photo)) }
                         Button("Show in Finder") { model.showInFinder(model.contextTargets(photo)) }
                     }
-                    .onTapGesture {
-                        let flags = NSEvent.modifierFlags
-                        model.click(
-                            photo.id,
-                            kind: flags.contains(.command) ? .toggle : flags.contains(.shift) ? .range : .plain)
-                    }
+                    .onTapGesture { click(photo) }
                 }
             }
             .scrollTargetLayout()
@@ -626,12 +623,14 @@ struct FilmstripView: View {
         // minWidth 0: never wider than the window, however many photos there are; scroll instead.
         .frame(minWidth: 0, maxWidth: .infinity)
         .frame(height: cellSize + 12)
-        .onAppear { centreCurrent() }
+        .onAppear { scrollToCurrent() }
         .onChange(of: model.selectedPhotoID) {
-            withAnimation(.easeOut(duration: 0.15)) { centreCurrent() }
+            let clicked = model.selectedPhotoID == clickedID
+            clickedID = nil
+            withAnimation(.easeOut(duration: 0.15)) { scrollToCurrent(centred: !clicked) }
         }
-        .onChange(of: cellSize) { centreCurrent() }
-        .onChange(of: model.orderVersion) { centreCurrent() }
+        .onChange(of: cellSize) { scrollToCurrent() }
+        .onChange(of: model.orderVersion) { scrollToCurrent() }
         // Clip the scrolling thumbnails to the glass shape, or they poke out of its rounded corners.
         .clipShape(.rect(cornerRadius: 16))
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
@@ -639,8 +638,17 @@ struct FilmstripView: View {
         .padding(10)
     }
 
-    private func centreCurrent() {
-        if let id = model.selectedPhotoID { position.scrollTo(id: id, anchor: .center) }
+    private func click(_ photo: PhotoGroup) {
+        let flags = NSEvent.modifierFlags
+        let before = model.selectedPhotoID
+        model.click(photo.id, kind: flags.contains(.command) ? .toggle : flags.contains(.shift) ? .range : .plain)
+        if model.selectedPhotoID != before { clickedID = model.selectedPhotoID }
+    }
+
+    /// Centred, or (after a click) scrolled only as far as needed to show the whole thumbnail.
+    private func scrollToCurrent(centred: Bool = true) {
+        guard let id = model.selectedPhotoID else { return }
+        position.scrollTo(id: id, anchor: centred ? .center : nil)
     }
 
     /// An invisible strip along the top edge of the glass: drag it up or down to resize.
