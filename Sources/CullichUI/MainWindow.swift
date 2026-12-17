@@ -71,29 +71,31 @@ public struct MainWindow: Scene {
                 }
                 Divider()
                 Section("Photo View") {
-                    Toggle(
-                        "Fit",
-                        isOn: Binding(get: { !isZoomed && model.photoFit == .fit }, set: { _ in model.photoFit = .fit })
-                    )
+                    Menu("Zoom") {
+                        Toggle(
+                            "Fit",
+                            isOn: Binding(
+                                get: { !isZoomed && model.photoFit == .fit }, set: { _ in model.photoFit = .fit })
+                        )
+                        Toggle(
+                            "Cover",
+                            isOn: Binding(
+                                get: { !isZoomed && model.photoFit == .cover }, set: { _ in model.photoFit = .cover })
+                        )
+                        Divider()
+                        Toggle(
+                            "Actual Size",
+                            isOn: Binding(get: { model.zoomPercent == 100 }, set: { _ in model.toggleZoom() })
+                        )
+                        .keyboardShortcut("z", modifiers: [])
+                        Button("Zoom In") { model.zoomIn() }
+                            .keyboardShortcut("+")
+                            .disabled(!model.canZoomIn)
+                        Button("Zoom Out") { model.zoomOut() }
+                            .keyboardShortcut("-")
+                            .disabled(!isZoomed)
+                    }
                     .disabled(!isViewingPhoto)
-                    Toggle(
-                        "Cover",
-                        isOn: Binding(
-                            get: { !isZoomed && model.photoFit == .cover }, set: { _ in model.photoFit = .cover })
-                    )
-                    .disabled(!isViewingPhoto)
-                    Toggle(
-                        "Actual Size",
-                        isOn: Binding(get: { model.zoomPercent == 100 }, set: { _ in model.toggleZoom() })
-                    )
-                    .keyboardShortcut("z", modifiers: [])
-                    .disabled(!isViewingPhoto)
-                    Button("Zoom In") { model.zoomIn() }
-                        .keyboardShortcut("+")
-                        .disabled(!isViewingPhoto || !model.canZoomIn)
-                    Button("Zoom Out") { model.zoomOut() }
-                        .keyboardShortcut("-")
-                        .disabled(!isViewingPhoto || !isZoomed)
                     Toggle("Show Info", isOn: $model.showsInfo)
                         .keyboardShortcut("i", modifiers: [])
                         .disabled(!isViewingPhoto)
