@@ -47,7 +47,8 @@ public struct MainWindow: Scene {
                     .keyboardShortcut(.upArrow, modifiers: .command)
             }
             // The filter, Show RAW and zooming (thumbnails in the grid) apply everywhere; the rest to the grid
-            // or to the single-photo view.
+            // or to the single-photo view. Each section brings a separator before and after it, and two
+            // sections next to each other would show two, so zooming sits between them.
             CommandGroup(before: .toolbar) {
                 let isViewingPhoto = model.isViewingPhoto
                 let isZoomed = model.zoomPercent != nil
@@ -59,14 +60,6 @@ public struct MainWindow: Scene {
                 }
                 Toggle("Show RAW", isOn: $model.showsRaw)
                     .keyboardShortcut("r", modifiers: [])
-                Divider()
-                Button("Zoom In") { model.zoomIn() }
-                    .keyboardShortcut("+")
-                    .disabled(!model.canZoomIn)
-                Button("Zoom Out") { model.zoomOut() }
-                    .keyboardShortcut("-")
-                    .disabled(!model.canZoomOut)
-                Divider()
                 Section("Grid") {
                     Toggle(
                         "Square Crops",
@@ -77,7 +70,12 @@ public struct MainWindow: Scene {
                     Toggle("Group by Day", isOn: $model.groupByDay)
                         .disabled(isViewingPhoto)
                 }
-                Divider()
+                Button("Zoom In") { model.zoomIn() }
+                    .keyboardShortcut("+")
+                    .disabled(!model.canZoomIn)
+                Button("Zoom Out") { model.zoomOut() }
+                    .keyboardShortcut("-")
+                    .disabled(!model.canZoomOut)
                 Section("Photo View") {
                     Menu("Size") {
                         Toggle(
@@ -105,7 +103,6 @@ public struct MainWindow: Scene {
                         .keyboardShortcut("t", modifiers: [])
                         .disabled(!isViewingPhoto)
                 }
-                Divider()
             }
         }
     }

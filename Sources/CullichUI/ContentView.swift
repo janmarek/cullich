@@ -101,7 +101,7 @@ private struct FolderView: View {
 }
 
 /// The right side of the toolbar in every view mode: a pill with the view options (the filter and
-/// the RAW toggle, then the mode's own options), and a pill with favorite and reject.
+/// then the mode's own options), and a pill with favorite and reject. Show RAW is in the View menu.
 struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
     @Bindable var model: AppModel
     @ViewBuilder var modeOptions: ModeOptions
@@ -110,8 +110,6 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
         // Items in one ToolbarItemGroup share one glass pill.
         ToolbarItemGroup {
             filterMenu
-            Toggle("Show RAW", systemImage: "r.square", isOn: $model.showsRaw)
-                .help("Show, copy and drag the RAW instead of the JPG (R)")
             modeOptions
         }
         ToolbarSpacer(.fixed)
