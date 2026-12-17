@@ -105,6 +105,7 @@ private struct FolderView: View {
 struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
     @Bindable var model: AppModel
     @ViewBuilder var modeOptions: ModeOptions
+    @State private var showsFilters = false
 
     var body: some ToolbarContent {
         // Items in one ToolbarItemGroup share one glass pill.
@@ -133,15 +134,10 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
         }
     }
 
+    /// A popover with an arrow, like the Share button's, rather than a drop-down menu.
     private var filterMenu: some View {
-        Menu {
-            Picker("Filter", selection: $model.filter) {
-                Label("All Photos", systemImage: "photo.stack").tag(PhotoFilter.all)
-                Label("Favorites", systemImage: "heart").tag(PhotoFilter.favorites)
-                Label("Unmarked", systemImage: "circle.dashed").tag(PhotoFilter.unmarked)
-                Label("Rejected", systemImage: "xmark.circle").tag(PhotoFilter.rejected)
-            }
-            .pickerStyle(.inline)
+        Button {
+            showsFilters.toggle()
         } label: {
             Label {
                 Text("Filter")
@@ -149,8 +145,10 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
                 Image(nsImage: filterIcon)
             }
         }
-        .menuIndicator(.hidden)
         .help("Filter: all photos, favorites, unmarked or rejected")
+        .popover(isPresented: $showsFilters, arrowEdge: .bottom) {
+            FilterPanel(model: model, isPresented: $showsFilters)
+        }
     }
 
     /// The filter icon; while a filter other than All is on, white lines in a filled accent circle.
@@ -165,5 +163,69 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
         let config = NSImage.SymbolConfiguration(pointSize: 24, weight: .regular)
             .applying(.init(paletteColors: [.white, .controlAccentColor]))
         return symbol.withSymbolConfiguration(config) ?? symbol
+    }
+}
+
+/// The filter choices as menu-like rows: an icon, the name, and a checkmark on the current one.
+private struct FilterPanel: View {
+    @Bindable var model: AppModel
+    @Binding var isPresented: Bool
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ForEach(PhotoFilter.allCases, id: \.self) { filter in
+                FilterRow(filter: filter, isSelected: model.filter == filter) {
+                    model.filter = filter
+                    isPresented = false
+                }
+            }
+        }
+        .padding(6)
+        .frame(width: 190)
+    }
+}
+
+private struct FilterRow: View {
+    let filter: PhotoFilter
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Image(systemName: filter.systemImage).frame(width: 20)
+                Text(filter.title)
+                Spacer()
+                if isSelected { Image(systemName: "checkmark").fontWeight(.semibold) }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .contentShape(.rect)
+            .background(isHovered ? Color.primary.opacity(0.1) : .clear, in: .rect(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+}
+
+extension PhotoFilter {
+    var title: String {
+        switch self {
+        case .all: "All Photos"
+        case .favorites: "Favorites"
+        case .unmarked: "Unmarked"
+        case .rejected: "Rejected"
+        }
+    }
+
+    /// The same symbols as the marks themselves (the heart, and the reject button's square).
+    var systemImage: String {
+        switch self {
+        case .all: "photo.stack"
+        case .favorites: "heart"
+        case .unmarked: "circle.dashed"
+        case .rejected: "x.square"
+        }
     }
 }

@@ -53,14 +53,11 @@ public struct MainWindow: Scene {
                 let isViewingPhoto = model.isViewingPhoto
                 let isZoomed = model.zoomPercent != nil
                 Picker("Filter", selection: $model.filter) {
-                    Text("All Photos").tag(PhotoFilter.all)
-                    Text("Favorites").tag(PhotoFilter.favorites)
-                    Text("Unmarked").tag(PhotoFilter.unmarked)
-                    Text("Rejected").tag(PhotoFilter.rejected)
+                    ForEach(PhotoFilter.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 Toggle("Show RAW", isOn: $model.showsRaw)
                     .keyboardShortcut("r", modifiers: [])
-                Section("Grid") {
+                Section("Folder View") {
                     Toggle(
                         "Square Crops",
                         isOn: Binding(
