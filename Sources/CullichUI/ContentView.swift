@@ -84,7 +84,7 @@ private struct FolderView: View {
         .toolbar {
             ViewAndActionsToolbar(model: model) {
                 // Like Photos: a plain button whose arrows show the current look, outward for whole
-                // photos with names, inward for square crops.
+                // photos with names, inward for Compact.
                 let isCompact = model.viewMode == .compact
                 Button(
                     "Compact",
@@ -92,7 +92,7 @@ private struct FolderView: View {
                 ) {
                     model.viewMode = isCompact ? .grid : .compact
                 }
-                .help(isCompact ? "Show whole photos with names" : "Show square crops, tightly packed")
+                .help(isCompact ? "Turn off Compact: whole photos with names" : "Compact: square crops, no names")
                 Toggle("Group by Day", systemImage: "calendar", isOn: $model.groupByDay)
                     .help("Group by day")
             }
