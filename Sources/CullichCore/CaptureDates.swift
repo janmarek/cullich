@@ -1,10 +1,7 @@
 import Foundation
 import ImageIO
 
-/// Reading capture dates from EXIF headers, and sorting by them.
 public enum CaptureDates {
-
-    /// Natural order of base names ("DSCF9" before "DSCF10"), then rejected after normal for identical names.
     public static func nameOrder(_ a: PhotoGroup, _ b: PhotoGroup) -> Bool {
         switch a.baseName.localizedStandardCompare(b.baseName) {
         case .orderedAscending: return true
@@ -13,7 +10,6 @@ public enum CaptureDates {
         }
     }
 
-    /// Capture date first, natural name as the tiebreak. Photos without any date go last.
     public static func sorted(_ groups: [PhotoGroup]) -> [PhotoGroup] {
         groups.sorted { a, b in
             let da = a.captureDate ?? .distantFuture
@@ -23,11 +19,8 @@ public enum CaptureDates {
         }
     }
 
-    /// Fills in `captureDate` for every group, reading headers in parallel on background threads.
     @concurrent
     public static func withCaptureDates(_ groups: [PhotoGroup]) async -> [PhotoGroup] {
-        // A task group is like Promise.all over many small jobs; results come back in any order,
-        // so we keep the index to put each one back in its place.
         await withTaskGroup(of: (Int, Date?).self) { taskGroup in
             for (index, group) in groups.enumerated() {
                 taskGroup.addTask { (index, captureDate(for: group)) }
@@ -40,7 +33,6 @@ public enum CaptureDates {
         }
     }
 
-    /// JPG first, then RAW: DateTimeOriginal (+ subseconds), then DateTimeDigitized. Then the file's creation date.
     public static func captureDate(for group: PhotoGroup) -> Date? {
         for url in [group.previewURL, group.rawURL].compactMap({ $0 }) {
             if let date = exifDate(of: url) { return date }
@@ -48,7 +40,6 @@ public enum CaptureDates {
         return group.creationDate
     }
 
-    /// Reads only the header (CGImageSourceCopyPropertiesAtIndex doesn't decode pixels).
     public static func exifDate(of url: URL) -> Date? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
@@ -69,8 +60,7 @@ public enum CaptureDates {
         return nil
     }
 
-    /// Parses EXIF's "2026:11:14 10:30:05" (camera local time, no zone) as local time.
-    /// Subseconds "98" mean 0.98 s.
+    /// EXIF "2026:11:14 10:30:05" is camera local time with no zone, parsed as local time; subseconds "98" mean 0.98 s.
     public static func parseExifDate(_ text: String, subseconds: String? = nil) -> Date? {
         let numbers = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
         guard numbers.count >= 6, numbers[0] > 0 else { return nil }  // cameras write "0000:00:00 …" when unset

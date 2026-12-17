@@ -1,6 +1,5 @@
 import Foundation
 
-/// The three states a photo can be in. Favorite and rejected exclude each other.
 public enum Mark: Sendable, Equatable {
     case unmarked, favorite, rejected
 }
@@ -12,17 +11,11 @@ extension PhotoGroup {
     }
 }
 
-/// Every change the app makes to photo files lives here: the `Favorite` Finder tag, and moves in
-/// and out of `_rejected/`. Nothing here deletes a file or touches a file's contents.
 public enum FileOperations {
     public struct Failure: LocalizedError {
         public let errorDescription: String?
     }
 
-    /// Puts a photo in a state: moves all its files in or out of `<folder>/_rejected/`, then adds
-    /// or removes the `Favorite` tag on each of them. Returns the updated group (names can change
-    /// when a suffix was needed). If anything fails, the files are put back where they were.
-    /// `@concurrent` = runs on a background thread.
     @concurrent
     public static func apply(_ mark: Mark, to group: PhotoGroup) async throws -> PhotoGroup {
         try applyNow(mark, to: group)
@@ -38,7 +31,7 @@ public enum FileOperations {
             let destination =
                 shouldBeRejected
                 ? folder.appending(path: FolderScanner.rejectedFolderName, directoryHint: .isDirectory)
-                : folder.deletingLastPathComponent()  // out of _rejected/
+                : folder.deletingLastPathComponent()
             moves = try moveTogether(files, to: destination)
             files = moves.map(\.to)
         }
@@ -52,10 +45,6 @@ public enum FileOperations {
         return group.updated(files: files, isRejected: shouldBeRejected, isFavorite: mark == .favorite)
     }
 
-    // MARK: Tags
-
-    /// Adds or removes only the `Favorite` tag, keeping all other tags. On failure, restores the
-    /// tags of the files already changed.
     static func setFavoriteTag(_ favorite: Bool, on files: [URL]) throws {
         var changed: [(url: URL, oldTags: [String])] = []
         do {
@@ -65,7 +54,7 @@ public enum FileOperations {
                     favorite
                     ? (tags.contains(favoriteTag) ? tags : tags + [favoriteTag])
                     : tags.filter { $0 != favoriteTag }
-                guard newTags != tags else { continue }  // already right: don't touch the file
+                guard newTags != tags else { continue }
                 try setTagNames(newTags, on: file)
                 changed.append((file, tags))
             }
@@ -82,18 +71,13 @@ public enum FileOperations {
     }
 
     static func setTagNames(_ tags: [String], on url: URL) throws {
-        var url = url  // setResourceValues is `mutating` on URL, hence the copy
+        var url = url
         var values = URLResourceValues()
         values.tagNames = tags
         try url.setResourceValues(values)
     }
 
-    // MARK: Moves
-
-    /// Moves every file into `folder` (creating it if needed). If any name is taken there, the whole
-    /// group gets the same suffix (`DSCF1234 (2).JPG` + `DSCF1234 (2).RAF`) so it stays one group.
-    /// Never overwrites: `moveItem` fails rather than replace an existing file. On failure, moves the
-    /// already-moved files back and throws.
+    // Never overwrites: moveItem fails rather than replace an existing file.
     static func moveTogether(_ files: [URL], to folder: URL) throws -> [(from: URL, to: URL)] {
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -115,7 +99,7 @@ public enum FileOperations {
         return moved
     }
 
-    /// Target URLs in `folder` with the smallest suffix (none, " (2)", " (3)", …) that is free for all files.
+    // If any name is taken, all files get one suffix (`DSCF1234 (2).JPG` + `DSCF1234 (2).RAF`), so it stays one group.
     static func freeDestinations(for files: [URL], in folder: URL) -> [URL] {
         var number = 1
         while true {
@@ -131,7 +115,6 @@ public enum FileOperations {
         }
     }
 
-    /// Best-effort undo of moves (in reverse order), used when something failed halfway.
     static func moveBack(_ moves: [(from: URL, to: URL)]) {
         for move in moves.reversed() {
             try? FileManager.default.moveItem(at: move.to, to: move.from)

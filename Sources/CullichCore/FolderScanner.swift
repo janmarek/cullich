@@ -1,6 +1,5 @@
 import Foundation
 
-/// A folder in the sidebar tree.
 public struct FolderNode: Identifiable, Sendable, Hashable {
     public var id: URL { url }
     public let url: URL
@@ -13,7 +12,6 @@ public struct FolderNode: Identifiable, Sendable, Hashable {
         self.children = children
     }
 
-    /// Depth-first search for a folder by URL.
     public func find(_ target: URL) -> FolderNode? {
         // Compare paths, not URLs: URLs for the same folder may differ by a trailing slash.
         if url.standardizedFileURL.path == target.standardizedFileURL.path { return self }
@@ -24,26 +22,18 @@ public struct FolderNode: Identifiable, Sendable, Hashable {
     }
 }
 
-/// Read-only scanning of folders. Never writes anything.
 public enum FolderScanner {
     public static let rejectedFolderName = "_rejected"
 
-    /// The only root the app shows: ~/Pictures. For development, `scripts/run-sample.sh` sets
-    /// `CULLICH_PICTURES` to a temporary copy of `SamplePictures/` instead.
     public static var picturesURL: URL {
         if let override = sampleRoot { return URL(filePath: override, directoryHint: .isDirectory) }
         return FileManager.default.homeDirectoryForCurrentUser.appending(path: "Pictures", directoryHint: .isDirectory)
     }
 
-    /// The `CULLICH_PICTURES` folder, if set.
     private static var sampleRoot: String? {
         ProcessInfo.processInfo.environment["CULLICH_PICTURES"].flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    // MARK: Sidebar tree
-
-    /// Builds the whole folder tree below `root`. Skips packages (Photos Library), hidden folders and `_rejected/`.
-    /// `@concurrent` makes sure this runs on a background thread, even when called from the UI.
     @concurrent
     public static func folderTree(root: URL) async -> FolderNode {
         buildNode(url: root, name: root.lastPathComponent, isRoot: true)
@@ -54,7 +44,6 @@ public enum FolderScanner {
         return FolderNode(url: url, name: name, children: sortFolders(children, isRoot: isRoot))
     }
 
-    /// Visible, non-package subfolders, excluding `_rejected`.
     static func subfolders(of url: URL) -> [URL] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
         let items =
@@ -68,8 +57,6 @@ public enum FolderScanner {
         }
     }
 
-    /// At the root, year folders come newest first, then everything else A–Z.
-    /// Deeper down, everything is A–Z with natural number ordering ("4-x" before "12-x").
     public static func sortFolders(_ nodes: [FolderNode], isRoot: Bool) -> [FolderNode] {
         nodes.sorted { a, b in
             if isRoot {
@@ -87,9 +74,6 @@ public enum FolderScanner {
         name.count == 4 && name.allSatisfy(\.isNumber)
     }
 
-    // MARK: Photos in a folder
-
-    /// All photo groups in `folder` plus those in `folder/_rejected/`, as one list sorted by name.
     @concurrent
     public static func photos(in folder: URL) async -> [PhotoGroup] {
         let normal = PhotoGrouping.groups(from: files(in: folder), isRejected: false)
@@ -98,7 +82,6 @@ public enum FolderScanner {
         return (normal + rejected).sorted(by: CaptureDates.nameOrder)
     }
 
-    /// Visible regular files in a folder, with tags and creation dates read in the same pass.
     static func files(in folder: URL) -> [ScannedFile] {
         let keys: [URLResourceKey] = [.isRegularFileKey, .tagNamesKey, .creationDateKey]
         let items =

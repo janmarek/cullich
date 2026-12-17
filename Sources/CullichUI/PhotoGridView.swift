@@ -1,15 +1,12 @@
-import AppKit  // NSEvent.modifierFlags
+import AppKit
 import CullichCore
 import SwiftUI
 
-/// The thumbnail grid of the selected folder, optionally split into day sections.
-/// Two looks: `.grid` (whole photos with a name row underneath) and `.compact` (square crops, tight).
 struct PhotoGridView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
     @FocusState private var isFocused: Bool
     @State private var width: CGFloat = 0
-    /// The thumbnail size when the current pinch began.
     @State private var pinchStartSize: Double?
 
     private var isCompact: Bool { model.viewMode == .compact }
@@ -27,17 +24,14 @@ struct PhotoGridView: View {
         return max(available / CGFloat(columns), 1)
     }
 
-    /// Square crops need the photo's short side to cover the cell, so a 3:2 photo is decoded
-    /// 1.5× bigger; otherwise it would be stretched up and look soft.
+    /// Square crops decode 1.5× bigger, so a 3:2 photo's short side covers the cell without upscaling.
     private var thumbnailPixelSize: Int {
         ThumbnailStore.pixelSize(forPoints: cellWidth * (isCompact ? 1.5 : 1), scale: displayScale)
     }
 
     var body: some View {
-        // ScrollViewReader gives us `proxy.scrollTo(id)` for keeping the selection in view.
         ScrollViewReader { proxy in
             ScrollView {
-                // Subfolders first (like Finder), then the photos.
                 if let folder = model.selectedFolder, !folder.children.isEmpty {
                     FolderTiles(folder: folder)
                         .padding([.horizontal, .top], 16)
@@ -50,7 +44,6 @@ struct PhotoGridView: View {
                 ) {
                     ForEach(model.sections) { section in
                         Section {
-                            // By value: inside the drag container, a changed photo with the same id stayed stale.
                             ForEach(section.photos, id: \.self) { photo in
                                 let url = model.displayURL(for: photo)
                                 ThumbnailCell(
@@ -61,14 +54,12 @@ struct PhotoGridView: View {
                                     isCompact: isCompact
                                 )
                                 .id(photo.id)
-                                // Drag to Finder or other apps; with several selected, they all go.
                                 .draggable(containerItemID: url)
                                 .contextMenu {
                                     Button("Open in Editor") { model.openInEditor(model.contextTargets(photo)) }
                                     Button("Show in Finder") { model.showInFinder(model.contextTargets(photo)) }
                                 }
                                 .onTapGesture {
-                                    // SwiftUI taps don't carry modifier keys; AppKit knows which are held.
                                     let flags = NSEvent.modifierFlags
                                     model.click(
                                         photo.id,
@@ -77,8 +68,6 @@ struct PhotoGridView: View {
                                             : flags.contains(.shift) ? .range : .plain)
                                     isFocused = true
                                 }
-                                // `simultaneous` so the single click above still selects instantly
-                                // instead of waiting to see whether a second click follows.
                                 .simultaneousGesture(
                                     TapGesture(count: 2).onEnded {
                                         model.select(photo.id)
@@ -97,7 +86,6 @@ struct PhotoGridView: View {
                     }
                 }
                 .padding(padding)
-                // What a drag carries: the displayed files (JPG, or RAW with R) as file URLs.
                 .dragContainer(for: URL.self, itemID: \.self) { urls in urls }
                 .dragContainerSelection(model.targetPhotos.map { model.displayURL(for: $0) })
             }
@@ -106,7 +94,6 @@ struct PhotoGridView: View {
             } action: {
                 width = $0
             }
-            // Pinching on the trackpad does the same as the size slider in the footer.
             .simultaneousGesture(
                 MagnifyGesture()
                     .onChanged { value in
@@ -117,12 +104,11 @@ struct PhotoGridView: View {
                     }
                     .onEnded { _ in pinchStartSize = nil }
             )
-            // Make the grid take keyboard focus so it receives arrow keys.
             .focusable()
             .focused($isFocused)
             .focusEffectDisabled()
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-                guard !press.modifiers.contains(.command) else { return .ignored }  // Cmd+↑ = menu
+                guard !press.modifiers.contains(.command) else { return .ignored }
                 let direction: GridNavigation.Direction =
                     switch press.key {
                     case .leftArrow: .left
@@ -140,12 +126,9 @@ struct PhotoGridView: View {
             .onKeyPress { press in model.handleMarkKey(press) ? .handled : .ignored }
             .onAppear {
                 isFocused = true
-                // Also when coming back from the single-photo view: show the photo you were on.
                 scrollToSelection(proxy, anchor: .center)
             }
-            // Arrow keys or clicks: scroll only as much as needed.
             .onChange(of: model.selectedPhotoID) { scrollToSelection(proxy, anchor: nil) }
-            // Resizing the window/thumbnails or re-sorting: keep the selected photo in view.
             .onChange(of: columns) { scrollToSelection(proxy, anchor: .center) }
             .onChange(of: model.thumbnailSize) { scrollToSelection(proxy, anchor: .center) }
             .onChange(of: model.orderVersion) { scrollToSelection(proxy, anchor: .center) }
@@ -160,17 +143,13 @@ struct PhotoGridView: View {
     }
 }
 
-/// One photo. In the normal grid, the whole photo with a row underneath for the name, marks and
-/// type badge (nothing on top of the photo). In compact mode, a square crop with only the marks.
 struct ThumbnailCell: View {
     let photo: PhotoGroup
-    /// The file to show (the JPG, or the RAW with R).
     let url: URL
     let pixelSize: Int
     let isSelected: Bool
     let isCompact: Bool
 
-    /// The last decoded image. Kept while a bigger one loads, so resizing doesn't flash.
     @State private var image: CGImage?
 
     var body: some View {
@@ -179,7 +158,6 @@ struct ThumbnailCell: View {
         }
         .contentShape(.rect)
         .help(photo.files.map(\.lastPathComponent).joined(separator: ", "))
-        // `.task(id:)` runs when the cell appears or the id changes, and is cancelled when it scrolls away.
         .task(id: "\(pixelSize)|\(url.path)") {
             image = await ThumbnailStore.shared.thumbnail(for: url, pixelSize: pixelSize)
         }
@@ -201,9 +179,9 @@ struct ThumbnailCell: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
                     .background(.quaternary, in: .rect(cornerRadius: 3))
-                    .fixedSize()  // the name truncates first, the badge never does
+                    .fixedSize()
             }
-            .font(.callout)  // the name and the mark; the badge keeps its own small font
+            .font(.callout)
             .lineLimit(1)
         }
         .padding(6)
@@ -220,7 +198,6 @@ struct ThumbnailCell: View {
             .aspectRatio(1, contentMode: .fit)
             .overlay { thumbnail(fill: true) }
             .clipped()
-            // Like Photos: a small white mark in the corner, with a shadow so it reads on any photo.
             .overlay(alignment: .bottomLeading) {
                 MarkIcon(photo: photo, onPhoto: true)
                     .font(.system(size: 15, weight: .semibold))
@@ -235,7 +212,6 @@ struct ThumbnailCell: View {
 
     @ViewBuilder
     private func thumbnail(fill: Bool) -> some View {
-        // Check the cache synchronously too, so recycled cells show their image on the first frame.
         if let shown = ThumbnailStore.shared.cached(url, pixelSize: pixelSize) ?? image {
             Image(decorative: shown, scale: 1)
                 .resizable()
@@ -247,10 +223,8 @@ struct ThumbnailCell: View {
     }
 }
 
-/// A heart for favorites (gray like the name row), a red cross for rejected; nothing for unmarked photos.
 struct MarkIcon: View {
     let photo: PhotoGroup
-    /// Drawn over a photo: white with a shadow instead of coloured.
     var onPhoto = false
 
     var body: some View {
@@ -269,7 +243,6 @@ struct MarkIcon: View {
     }
 }
 
-/// Shown for folders without photos of their own (e.g. a year folder): its subfolders as tiles.
 struct FolderTilesView: View {
     let folder: FolderNode
 
@@ -281,9 +254,6 @@ struct FolderTilesView: View {
     }
 }
 
-/// A folder's subfolders as tiles, opened with a double-click like Finder (never `_rejected/`: the folder
-/// tree leaves it out).
-/// Also shown above the photos when a folder has both.
 struct FolderTiles: View {
     let folder: FolderNode
     @Environment(AppModel.self) private var model
@@ -314,8 +284,6 @@ struct FolderTiles: View {
     }
 }
 
-/// Counts on the left, thumbnail size on the right, on a Liquid Glass bar.
-/// It sits below the grid rather than floating over it, so photos never end up behind glass.
 struct FooterView: View {
     @Environment(AppModel.self) private var model
 

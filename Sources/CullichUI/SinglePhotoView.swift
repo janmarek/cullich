@@ -1,19 +1,14 @@
-import AppKit  // NSEvent, for two-finger scrolling and modifier keys
+import AppKit
 import CullichCore
 import SwiftUI
 
-/// One photo filling the window, with the filmstrip along the bottom and the optional info overlay.
-/// It replaces the whole folder browser (sidebar included) and has a toolbar of its own.
 struct SinglePhotoView: View {
     @Environment(AppModel.self) private var model
     @FocusState private var isFocused: Bool
-    /// Where the area below the toolbar starts, i.e. the toolbar's height.
     @State private var toolbarHeight: CGFloat = 0
 
     var body: some View {
         @Bindable var model = model
-        // The filmstrip floats over the bottom of the canvas. A fitted photo stays above it;
-        // a zoomed one runs underneath it (and under the toolbar).
         ZStack(alignment: .bottom) {
             if let photo = model.selectedPhoto {
                 PhotoCanvas(
@@ -29,8 +24,7 @@ struct SinglePhotoView: View {
             if model.showsFilmstrip { FilmstripView() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        // The ZStack itself stays below the toolbar (only the canvas reaches under it), so its top
-        // in window coordinates is the toolbar's height.
+        // Only the canvas reaches under the toolbar, so this top in window coordinates is the toolbar's height.
         .onGeometryChange(for: CGFloat.self) {
             $0.frame(in: .global).minY
         } action: {
@@ -50,12 +44,9 @@ struct SinglePhotoView: View {
                     .padding(.bottom, model.showsFilmstrip ? FilmstripView.barHeight(model.filmstripCellSize) : 0)
             }
         }
-        // The window title (Window menu, Mission Control). The toolbar shows it in a bubble instead,
-        // since plain text over a Cover photo can't be read.
         .navigationTitle(model.selectedPhoto?.baseName ?? "")
         .toolbar(removing: .title)
         .toolbar { SinglePhotoToolbar(model: model) }
-        // No toolbar backing: a zoomed photo shows under the glass buttons.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .focusable()
         .focused($isFocused)
@@ -76,21 +67,18 @@ struct SinglePhotoView: View {
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        guard !press.modifiers.contains(.command) else { return .ignored }  // leave Cmd+… to the menu
+        guard !press.modifiers.contains(.command) else { return .ignored }
         if model.handleMarkKey(press) { return .handled }
         switch press.key {
         case .leftArrow: model.step(by: -1)
         case .rightArrow: model.step(by: 1)
         case .space, .return, .escape: model.closePhoto()
-        default: return .ignored  // Z, I, T and R are View menu shortcuts
+        default: return .ignored
         }
         return .handled
     }
 }
 
-/// Toolbar while a photo is open: a back button and the photo's name on the left; on the right the
-/// shared view pill (with Fit or Cover as this view's option; info and filmstrip are in the View menu) and favorite and reject.
-/// Full screen is left to the green window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
 
@@ -99,8 +87,6 @@ struct SinglePhotoToolbar: ToolbarContent {
             Button("Back", systemImage: "chevron.left") { model.closePhoto() }
                 .help("Back to the grid (Esc)")
         }
-        // The photo's name and subtitle on one line of glass, where the window title would be:
-        // the same height as the other pills.
         ToolbarItem {
             HStack(spacing: 8) {
                 Text(model.selectedPhoto?.baseName ?? "").fontWeight(.semibold)
@@ -111,8 +97,6 @@ struct SinglePhotoToolbar: ToolbarContent {
         }
         ToolbarSpacer(.flexible)
         ViewAndActionsToolbar(model: model) {
-            // Like the grid's Compact button: outward arrows for the whole photo (Fit), inward
-            // for filling the window (Cover). While zoomed, it goes back to the Fit or Cover size.
             let isCover = model.photoFit == .cover
             Button(
                 isCover ? "Fit" : "Cover",
@@ -133,8 +117,7 @@ struct SinglePhotoToolbar: ToolbarContent {
 }
 
 extension SinglePhotoToolbar {
-    /// "123 / 480", the photo's type ("JPG+RAF"), and "RAF shown" while R shows the RAW of a pair.
-    /// The mark shows in the favorite and reject buttons.
+    /// "123 / 480 · JPG+RAF · RAF shown" (the last part only while R shows the RAW of a pair).
     private var subtitle: String {
         guard let index = model.selectedIndex, let photo = model.selectedPhoto else { return "" }
         var parts = ["\(index + 1) / \(model.visiblePhotos.count)"]
@@ -146,57 +129,34 @@ extension SinglePhotoToolbar {
     }
 }
 
-/// The photo itself: at Fit or Cover size, or zoomed (pinch, the slider, or Z for 100%) and
-/// panned with a drag or a two-finger scroll.
-///
-/// The canvas covers the whole window, under the glass toolbar and filmstrip too. The "fit area" is
-/// the part between them: where a photo sits at Fit size, and how far a zoomed photo can be panned
-/// (so each edge can be seen in the clear). At Cover size the photo uses the whole window.
-/// Behind the photo is a blurred copy of it, so the surroundings share its colours.
 private struct PhotoCanvas: View {
     let photo: PhotoGroup
-    /// The file to show (the JPG, or the RAW with R).
     let url: URL
-    /// Height of the toolbar the canvas reaches under.
     let topInset: CGFloat
-    /// Height of the filmstrip floating over the bottom of the canvas (0 when hidden).
     let bottomInset: CGFloat
 
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
-    /// The screen-size image, tagged with its URL so a slow load never shows on the wrong photo.
     @State private var loaded: (url: URL, image: CGImage)?
-    /// The full-resolution image for zooming. Decoded shortly after landing on a photo (not while
-    /// flicking through), so zooming is usually instant. Only the current photo's is kept.
     @State private var full: (url: URL, image: CGImage)?
     @State private var viewSize: CGSize = .zero
     @State private var mouse: CGPoint?
-    /// Top-left corner of the zoomed image in view coordinates.
     @State private var origin: CGPoint = .zero
     @State private var dragStart: CGPoint?
-    /// Zoom level and origin when the current pinch began.
     @State private var pinchStart: (percent: Double, origin: CGPoint)?
-    /// Where the zoom was anchored, if the full image wasn't ready yet.
     @State private var pendingAnchor: CGPoint?
-    /// The AppKit scroll-wheel monitor (SwiftUI has no scroll-wheel event for plain views).
     @State private var scrollMonitor: Any?
-    /// How far the fingers have moved sideways in the current two-finger swipe, and whether that
-    /// swipe already moved to another photo (one photo per swipe).
     @State private var swipeDistance: CGFloat = 0
     @State private var swipeDone = false
 
-    /// How far (in points) a swipe goes before it moves to another photo.
     private static let swipeThreshold: CGFloat = 40
 
-    /// nil = at Fit or Cover size; otherwise 100 = one image pixel per screen pixel.
     private var zoomPercent: Double? { model.zoomPercent }
 
-    /// The clear area between the toolbar and the filmstrip.
     private var fitRect: CGRect {
         CGRect(x: 0, y: topInset, width: viewSize.width, height: max(viewSize.height - topInset - bottomInset, 1))
     }
 
-    /// Where a photo that isn't zoomed sits: the fit area (Fit) or the whole window (Cover).
     private var baseRect: CGRect {
         model.photoFit == .cover ? CGRect(origin: .zero, size: viewSize) : fitRect
     }
@@ -212,15 +172,11 @@ private struct PhotoCanvas: View {
         return full.image
     }
 
-    /// For the zoom slider; nil until the full image (and so the photo's real size) is known.
     private var currentFitPercent: Double? {
         fullImage.map { fitPercent($0) }
     }
 
     var body: some View {
-        // GeometryReader always takes exactly the space it's offered, whatever its content does.
-        // (Sizing the image from its own measured size would let it grow but never shrink, pushing
-        // the filmstrip out of the window after a resize.)
         GeometryReader { _ in
             ZStack(alignment: .topLeading) {
                 if let percent = zoomPercent, let image = fullImage {
@@ -232,20 +188,16 @@ private struct PhotoCanvas: View {
                 } else if let image = screenImage
                     ?? FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale)
                 {
-                    // While the screen-size image decodes, the small filmstrip thumbnail stands in.
                     Image(decorative: image, scale: 1)
                         .resizable()
                         .scaledToFit()
                         .frame(width: baseRect.width, height: baseRect.height)
-                        // Only between the toolbar and the filmstrip, so dragging the toolbar
-                        // moves just the window.
                         .contentShape(
                             .interaction,
                             Path(
                                 rect(image, percent: nil).intersection(fitRect)
                                     .offsetBy(dx: -baseRect.minX, dy: -baseRect.minY))
                         )
-                        // Only while not zoomed: when zoomed, dragging pans instead.
                         .draggable(url)
                         .offset(y: baseRect.minY)
                 }
@@ -260,23 +212,19 @@ private struct PhotoCanvas: View {
                 image: FilmstripView.cachedThumbnail(for: url, cellSize: model.filmstripCellSize, scale: displayScale)
                     ?? screenImage)
         }
-        // A rejected photo shows like any other, so it can be judged again; the reject button is
-        // filled, and the grid and filmstrip dim it.
         .contentShape(.rect)
         .onGeometryChange(for: CGSize.self) {
             $0.size
         } action: {
             viewSize = $0
         }
-        .ignoresSafeArea(.container, edges: .top)  // reach up under the toolbar
+        .ignoresSafeArea(.container, edges: .top)
         .onContinuousHover { phase in
             if case .active(let point) = phase { mouse = point } else { mouse = nil }
         }
         .gesture(panGesture)
         .simultaneousGesture(pinchGesture)
         .onAppear {
-            // A local monitor sees every scroll event in the app before any view does. Returning
-            // nil swallows the event (we panned); returning it lets it through (e.g. to the filmstrip).
             scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
                 pan(by: event) || swipe(by: event) ? nil : event
             }
@@ -287,7 +235,6 @@ private struct PhotoCanvas: View {
         .task(id: url) { await loadImages() }
         .onChange(of: currentFitPercent, initial: true) { model.fitPercent = currentFitPercent }
         .onChange(of: zoomPercent) { old, new in
-            // Pinching places the image itself; this handles Z, Zoom In and Zoom Out.
             guard pinchStart == nil else { return }
             let centre = CGPoint(x: fitRect.midX, y: fitRect.midY)
             zoom(from: old, to: new, at: model.zoomsAroundCentre ? centre : mouse ?? centre)
@@ -299,9 +246,8 @@ private struct PhotoCanvas: View {
         }
     }
 
-    /// Two-finger scroll (or mouse wheel) over a zoomed photo pans it. Returns true if it did.
     private func pan(by event: NSEvent) -> Bool {
-        guard let mouse, fitRect.contains(mouse),  // over the photo, not the filmstrip
+        guard let mouse, fitRect.contains(mouse),
             let percent = zoomPercent, let image = fullImage
         else { return false }
         // Trackpads report precise deltas in points; mouse wheels report coarse "lines".
@@ -314,21 +260,17 @@ private struct PhotoCanvas: View {
         return true
     }
 
-    /// A two-finger swipe over a photo that isn't zoomed: fingers to the left = the next photo, to
-    /// the right = the previous one, like Photos. Returns true if the event was part of a swipe.
     private func swipe(by event: NSEvent) -> Bool {
-        guard zoomPercent == nil, let mouse, fitRect.contains(mouse),  // not over the filmstrip
+        guard zoomPercent == nil, let mouse, fitRect.contains(mouse),
             event.hasPreciseScrollingDeltas  // a trackpad (or Magic Mouse), not a scroll wheel
         else { return false }
-        // The trackpad keeps sending "momentum" events after the fingers lift: swallow them, so one
-        // swipe moves one photo.
+        // Momentum events keep coming after the fingers lift: swallow them, so one swipe moves one photo.
         if !event.momentumPhase.isEmpty { return true }
         switch event.phase {
         case .began:
             swipeDistance = 0
             swipeDone = false
         case .changed:
-            // Mostly vertical scrolling isn't a swipe.
             guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return true }
             // With natural scrolling the deltas follow the fingers; without it they're reversed.
             let fingers = event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX
@@ -354,24 +296,21 @@ private struct PhotoCanvas: View {
         guard let image = await Thumbnails.make(url: url, maxPixelSize: nil), !Task.isCancelled else { return }
         full = (url, image)
         if zoomPercent != nil, let anchor = pendingAnchor {
-            zoom(from: nil, to: zoomPercent, at: anchor)  // Z was pressed while this was decoding
+            zoom(from: nil, to: zoomPercent, at: anchor)
         }
         pendingAnchor = nil
     }
 
-    /// The image's size on screen at a zoom level.
     private func zoomedSize(_ image: CGImage, percent: Double) -> CGSize {
         let pointsPerPixel = percent / 100 / displayScale
         return CGSize(width: CGFloat(image.width) * pointsPerPixel, height: CGFloat(image.height) * pointsPerPixel)
     }
 
-    /// The zoom level at which the whole photo just fits the Fit (or Cover) area.
     private func fitPercent(_ image: CGImage) -> Double {
         let size = zoomedSize(image, percent: 100)
         return min(baseRect.width / max(size.width, 1), baseRect.height / max(size.height, 1)) * 100
     }
 
-    /// Where the photo sits in the view at a zoom level (nil = at Fit or Cover size).
     private func rect(_ image: CGImage, percent: Double?) -> CGRect {
         let size = zoomedSize(image, percent: percent ?? fitPercent(image))
         guard percent != nil else {
@@ -382,11 +321,10 @@ private struct PhotoCanvas: View {
         return CGRect(origin: origin, size: size)
     }
 
-    /// Changes the zoom level so the point of the photo under `point` stays under it.
     private func zoom(from old: Double?, to new: Double?, at point: CGPoint) {
         guard let new else { return }
         guard let image = fullImage else {
-            pendingAnchor = point  // placed once the full image has decoded
+            pendingAnchor = point
             return
         }
         let before = rect(image, percent: old)
@@ -399,9 +337,6 @@ private struct PhotoCanvas: View {
             size: size)
     }
 
-    /// Keeps the zoomed image covering the fit area (so every edge of the photo can be panned into
-    /// clear view). On an axis where it's smaller than that, it's centred like an unzoomed photo
-    /// (in the fit area, or in the whole window for Cover), so zooming in from Cover doesn't jump.
     private func clamped(_ point: CGPoint, size: CGSize) -> CGPoint {
         func axis(_ value: CGFloat, image: CGFloat, start: CGFloat, length: CGFloat, centre: CGFloat) -> CGFloat {
             image <= length ? centre - image / 2 : min(max(value, start + length - image), start)
@@ -418,15 +353,14 @@ private struct PhotoCanvas: View {
     private var pinchGesture: some Gesture {
         MagnifyGesture()
             .onChanged { value in
-                guard let image = fullImage else { return }  // still decoding; takes a fraction of a second
+                guard let image = fullImage else { return }
                 let start = pinchStart ?? (zoomPercent ?? fitPercent(image), rect(image, percent: zoomPercent).origin)
                 pinchStart = start
                 let percent = min(start.percent * value.magnification, AppModel.maxZoomPercent)
                 if percent <= fitPercent(image) {
-                    model.zoomPercent = nil  // pinched back to (or past) Fit or Cover size
+                    model.zoomPercent = nil
                     return
                 }
-                // Keep the point of the photo between the fingers in place.
                 let startSize = zoomedSize(image, percent: start.percent)
                 let size = zoomedSize(image, percent: percent)
                 let anchor = value.startLocation
@@ -456,10 +390,7 @@ private struct PhotoCanvas: View {
     }
 }
 
-/// A heavily blurred copy of the photo filling the whole window, toned down towards the window
-/// background (darker in dark mode, lighter in light mode), so the space around the photo picks up
-/// its colours without competing with it. Blurring the small filmstrip thumbnail is cheap and
-/// looks the same as blurring the big image.
+/// Blurs the small filmstrip thumbnail: cheap, and looks the same as blurring the big image.
 private struct BlurredBackdrop: View {
     let image: CGImage?
 
@@ -470,7 +401,7 @@ private struct BlurredBackdrop: View {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFill()
-                    .blur(radius: 60, opaque: true)  // opaque: no see-through fringe at the edges
+                    .blur(radius: 60, opaque: true)
                 Color(nsColor: .windowBackgroundColor).opacity(0.5)
             }
         }
@@ -479,7 +410,6 @@ private struct BlurredBackdrop: View {
     }
 }
 
-/// File names, capture time and camera settings, on glass in the top-left corner.
 private struct InfoOverlay: View {
     let photo: PhotoGroup
     @State private var info: (id: String, info: PhotoInfo)?
@@ -518,33 +448,24 @@ private struct InfoOverlay: View {
     }
 }
 
-/// A row of thumbnails along the bottom; the selected photos are highlighted and the current one kept
-/// centred. Cmd+click and Shift+click select more, like the grid. Dragging its top edge makes the
-/// thumbnails bigger or smaller.
 struct FilmstripView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
-    /// The thumbnail size when the current resize drag began.
     @State private var resizeStart: Double?
     @State private var position = ScrollPosition(idType: String.self)
-    /// The part of the row that's on screen, in the row's coordinates.
     @State private var visibleRect: CGRect = .zero
-    /// The current photo, if a click picked it while its whole thumbnail was in view: it stays put.
     @State private var clickedInViewID: String?
 
     private static let spacing: CGFloat = 4
     private static let inset: CGFloat = 8
 
-    /// The whole bar including its outer padding; the photo view keeps a fitted photo above it.
     static func barHeight(_ cellSize: CGFloat) -> CGFloat { cellSize + 12 + 20 }
 
-    /// 1.5×: the cells are square crops, so the photo's short side must cover them (see the grid).
-    /// Rounded up to steps of 128 px, so resizing doesn't re-decode at every step.
+    /// 1.5× for square crops (see the grid), rounded up to 128 px steps so resizing doesn't re-decode at every step.
     static func pixelSize(cellSize: CGFloat, scale: CGFloat) -> Int {
         ThumbnailStore.pixelSize(forPoints: cellSize * 1.5, scale: scale)
     }
 
-    /// Used as a stand-in while the big image loads.
     @MainActor
     static func cachedThumbnail(for url: URL, cellSize: CGFloat, scale: CGFloat) -> CGImage? {
         ThumbnailStore.shared.cached(url, pixelSize: pixelSize(cellSize: cellSize, scale: scale))
@@ -579,7 +500,6 @@ struct FilmstripView: View {
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGRect.self, of: \.visibleRect) { visibleRect = $1 }
         .scrollIndicators(.never)
-        // minWidth 0: never wider than the window, however many photos there are; scroll instead.
         .frame(minWidth: 0, maxWidth: .infinity)
         .frame(height: cellSize + 12)
         .onAppear { scrollToCurrent() }
@@ -590,7 +510,6 @@ struct FilmstripView: View {
         }
         .onChange(of: cellSize) { scrollToCurrent() }
         .onChange(of: model.orderVersion) { scrollToCurrent() }
-        // Clip the scrolling thumbnails to the glass shape, or they poke out of its rounded corners.
         .clipShape(.rect(cornerRadius: 16))
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
         .overlay(alignment: .top) { resizeHandle }
@@ -606,7 +525,6 @@ struct FilmstripView: View {
         }
     }
 
-    /// The cells all have the same width, so a thumbnail's place in the row follows from its index.
     private func isFullyInView(_ id: String) -> Bool {
         guard let index = model.visiblePhotos.firstIndex(where: { $0.id == id }) else { return false }
         let cellSize = model.filmstripCellSize
@@ -618,22 +536,19 @@ struct FilmstripView: View {
         if let id = model.selectedPhotoID { position.scrollTo(id: id, anchor: .center) }
     }
 
-    /// An invisible strip along the top edge of the glass: drag it up or down to resize.
     private var resizeHandle: some View {
         Color.clear
             .frame(height: 12)
             .contentShape(.rect)
-            .offset(y: -6)  // centred on the edge, half of it in the gap above the bar
+            .offset(y: -6)
             .pointerStyle(.frameResize(position: .top))
-            // Measured in window coordinates: the handle itself moves as the bar grows, so its own
-            // coordinates would make the drag jitter.
+            // Window coordinates: the handle moves as the bar grows, so its own coordinates would make the drag jitter.
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .onChanged { drag in
                         let start = resizeStart ?? model.filmstripCellSize
                         resizeStart = start
                         let range = AppModel.filmstripCellSizes
-                        // Dragging up (negative y) makes it bigger.
                         model.filmstripCellSize = min(
                             max(start - drag.translation.height, range.lowerBound),
                             range.upperBound)

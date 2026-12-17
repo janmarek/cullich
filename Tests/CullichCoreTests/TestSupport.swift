@@ -2,7 +2,6 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// A fresh temporary folder per test. Tests never touch ~/Pictures.
 final class TempFolder {
     let url: URL
 
@@ -20,7 +19,6 @@ final class TempFolder {
         return folder
     }
 
-    /// A stand-in file (good enough for RAWs: grouping only looks at names).
     @discardableResult
     func file(_ path: String) throws -> URL {
         let file = url.appending(path: path)
@@ -29,8 +27,6 @@ final class TempFolder {
         return file
     }
 
-    /// A real 8x8 JPEG, optionally with EXIF dates and other EXIF/TIFF fields.
-    /// `type: .heic` writes a HEIC instead.
     @discardableResult
     func jpeg(
         _ path: String, original: String? = nil, subsec: String? = nil, digitized: String? = nil,

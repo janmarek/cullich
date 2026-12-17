@@ -1,11 +1,8 @@
 import CullichCore
 import SwiftUI
 
-/// The sidebar with the folder tree, and the folder shown as a grid, a compact grid, or one photo
-/// at a time.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    /// The single-photo view hides the sidebar (it can still be shown with the sidebar button).
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
@@ -20,10 +17,8 @@ struct ContentView: View {
             }
         }
         .task {
-            // Xcode runs the bare executable (no .app bundle, so no bundle identifier), which macOS
-            // treats as a background process: no Dock icon or menu bar, and its window stays behind
-            // others. Make it a normal app and bring it to the front. Claude's test runs set
-            // CULLICH_NO_ACTIVATE, so they don't jump in front of whatever Jan is doing.
+            // A bare executable from Xcode has no bundle id, so macOS treats it as a background process.
+            // CULLICH_NO_ACTIVATE keeps Claude's test runs from jumping in front.
             if Bundle.main.bundleIdentifier == nil {
                 NSApp.setActivationPolicy(.regular)
                 if ProcessInfo.processInfo.environment["CULLICH_NO_ACTIVATE"] == nil {
@@ -47,7 +42,6 @@ struct ContentView: View {
     }
 }
 
-/// The grid (or compact grid) of the selected folder, with the footer.
 private struct FolderView: View {
     @Environment(AppModel.self) private var model
 
@@ -83,8 +77,6 @@ private struct FolderView: View {
         .navigationTitle(model.selectedFolder?.name ?? "Cullich")
         .toolbar {
             ViewAndActionsToolbar(model: model) {
-                // Like Photos: a plain button whose arrows show the current look, outward for whole
-                // photos with names, inward for Compact.
                 let isCompact = model.viewMode == .compact
                 Button(
                     "Compact",
@@ -100,21 +92,17 @@ private struct FolderView: View {
     }
 }
 
-/// The right side of the toolbar in every view mode: a pill with the view options (the filter and
-/// then the mode's own options), and a pill with favorite and reject. Show RAW is in the View menu.
 struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
     @Bindable var model: AppModel
     @ViewBuilder var modeOptions: ModeOptions
     @State private var showsFilters = false
 
     var body: some ToolbarContent {
-        // Items in one ToolbarItemGroup share one glass pill.
         ToolbarItemGroup {
             filterMenu
             modeOptions
         }
         ToolbarSpacer(.fixed)
-        // Like Photos: the icon fills when the whole selection has the mark, and clicking then removes it.
         ToolbarItemGroup {
             let isFavorite = model.selectionIsAllFavorite
             Button(isFavorite ? "Unfavorite" : "Favorite", systemImage: isFavorite ? "heart.fill" : "heart") {
@@ -134,7 +122,6 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
         }
     }
 
-    /// A popover with an arrow, like the Share button's, rather than a drop-down menu.
     private var filterMenu: some View {
         Button {
             showsFilters.toggle()
@@ -151,9 +138,6 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
         }
     }
 
-    /// The filter icon; while a filter other than All is on, white lines in a filled accent circle.
-    /// The toolbar draws SwiftUI images as plain templates and ignores their colour, so this is an
-    /// AppKit image with palette colours, which isn't a template and keeps them.
     private var filterIcon: NSImage {
         guard model.filter != .all else {
             return NSImage(systemSymbolName: "line.3.horizontal.decrease", accessibilityDescription: "Filter")!
@@ -166,7 +150,6 @@ struct ViewAndActionsToolbar<ModeOptions: View>: ToolbarContent {
     }
 }
 
-/// The filter choices as menu-like rows: an icon, the name, and a checkmark on the current one.
 private struct FilterPanel: View {
     @Bindable var model: AppModel
     @Binding var isPresented: Bool
@@ -219,7 +202,6 @@ extension PhotoFilter {
         }
     }
 
-    /// The same symbols as the marks themselves (the heart, and the reject button's square).
     var systemImage: String {
         switch self {
         case .all: "photo.stack"

@@ -1,12 +1,8 @@
-// Xcode previews: open this file in Xcode and show the canvas with Editor → Canvas (⌥⌘↩).
-// `#if DEBUG` keeps them, and the repo path below, out of the release app.
+// `#if DEBUG` keeps the previews, and the repo path below, out of the release app.
 #if DEBUG
     import CullichCore
     import SwiftUI
 
-    /// Every kind of grid cell side by side, normal and compact: unmarked, favorite, rejected, a
-    /// JPG+RAF pair, a RAW-only photo and a selected one. Uses real photos from `SamplePictures/`.
-    /// Read-only: the marks are set in memory, not on the files.
     private struct ThumbnailGallery: View {
         var size: CGFloat = 180
 
@@ -52,13 +48,10 @@
             Sample(title: "selected", photo: photo("lighthouse.jpg"), isSelected: true),
         ]
 
-        /// The repo's `SamplePictures/`, found from this source file's path (previews run from Xcode,
-        /// on the machine that has the repo).
         private static let root = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "SamplePictures")
 
-        /// One photo made of the given sample files, grouped like the scanner does.
         private static func photo(_ paths: String..., favorite: Bool = false, rejected: Bool = false) -> PhotoGroup {
             let files = paths.map {
                 ScannedFile(url: root.appending(path: $0), tagNames: favorite ? [favoriteTag] : [])

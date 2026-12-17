@@ -3,9 +3,7 @@ import CullichCore
 import Foundation
 import Synchronization
 
-/// Decoded thumbnails for the grid and the filmstrip, kept in memory so scrolling back doesn't decode again.
-/// NSCache is thread-safe and drops entries under memory pressure. Swift can't verify
-/// that thread safety itself, hence `@unchecked Sendable`.
+/// NSCache is thread-safe, but Swift can't verify that, hence `@unchecked Sendable`.
 final class ThumbnailStore: @unchecked Sendable {
     static let shared = ThumbnailStore()
 
@@ -26,7 +24,6 @@ final class ThumbnailStore: @unchecked Sendable {
 
     func thumbnail(for url: URL, pixelSize: Int) async -> CGImage? {
         if let hit = cached(url, pixelSize: pixelSize) { return hit }
-        // RAWs show their embedded preview here: rendering them is too slow for a grid.
         guard let image = await Thumbnails.make(url: url, maxPixelSize: pixelSize, rendersRaw: false) else {
             return nil
         }
@@ -39,8 +36,7 @@ final class ThumbnailStore: @unchecked Sendable {
     }
 }
 
-/// Rejecting moves files without changing their pixels. A moved file keeps the cache key of where it
-/// was before, so its decoded images are found again instead of decoded again (no flash).
+/// A moved (rejected) file keeps the cache key of its old location, so its images aren't decoded again.
 enum CacheKey {
     private static let moved = Mutex<[URL: URL]>([:])
 

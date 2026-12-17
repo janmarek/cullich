@@ -48,7 +48,6 @@ struct FileOperationsTests {
         #expect(rejected.previewURL?.lastPathComponent == "DSCF1.JPG")
         #expect(rejected.rawURL?.lastPathComponent == "dscf1.raf")
 
-        // The scanner agrees.
         let rescanned = try await group(in: temp, named: "DSCF1")
         #expect(rescanned.isRejected)
     }

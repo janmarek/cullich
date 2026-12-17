@@ -1,7 +1,6 @@
 import Foundation
 import ImageIO
 
-/// Camera settings shown in the info overlay, read from the EXIF header.
 public struct PhotoInfo: Sendable, Equatable {
     public var camera: String?
     public var lens: String?
@@ -28,7 +27,6 @@ public struct PhotoInfo: Sendable, Equatable {
         self.pixelHeight = pixelHeight
     }
 
-    /// Reads only the header. JPG first, then the RAW (they normally carry the same EXIF).
     @concurrent
     public static func read(_ group: PhotoGroup) async -> PhotoInfo {
         for url in [group.previewURL, group.rawURL].compactMap({ $0 }) {
@@ -89,8 +87,6 @@ public struct PhotoInfo: Sendable, Equatable {
         }
         return "\(make) \(model)"
     }
-
-    // MARK: Formatting
 
     /// "FUJIFILM X-T3 with XF18-55mmF2.8-4 R LM OIS".
     public var cameraText: String? {

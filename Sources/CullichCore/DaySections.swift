@@ -1,16 +1,12 @@
 import Foundation
 
-/// A run of photos shown under one header in the grid.
 public struct PhotoSection: Identifiable, Sendable {
     public let id: String
-    /// nil when grouping is off (one section without a header).
     public let title: String?
     public let photos: [PhotoGroup]
 }
 
 public enum DaySections {
-    /// Splits an already date-sorted list into one section per calendar day.
-    /// Photos without a date end up in an "Unknown date" section.
     public static func make(_ groups: [PhotoGroup], byDay: Bool, calendar: Calendar = .current) -> [PhotoSection] {
         guard byDay else { return [PhotoSection(id: "all", title: nil, photos: groups)] }
 

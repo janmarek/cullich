@@ -3,9 +3,7 @@ import Testing
 
 @testable import CullichCore
 
-/// Renders the real (CC0) RAWs in SamplePictures/. Read-only: nothing is written next to them.
 struct RawRenderTests {
-    /// The repo root, found from this file's path (Tests/CullichCoreTests/RawRenderTests.swift).
     static let samples = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "SamplePictures")
@@ -18,7 +16,6 @@ struct RawRenderTests {
         #expect(image.width > image.height)  // landscape photos stay landscape
     }
 
-    /// Grid thumbnails use the camera's embedded preview (fast) instead of rendering.
     @Test(arguments: ["2019/04-kitchen/DSCF6490.RAF", "2008/canal/IMG_1707.CR2"])
     func rawThumbnailFromEmbeddedPreview(_ path: String) async throws {
         let url = Self.samples.appending(path: path)
@@ -27,7 +24,6 @@ struct RawRenderTests {
         #expect(image.width > image.height)
     }
 
-    /// HEIC goes the same way as JPG: real thumbnails and EXIF dates.
     @Test func heicBehavesLikeJpg() async throws {
         let temp = try TempFolder()
         let url = try temp.jpeg("IMG_1.HEIC", original: "2026:11:14 10:00:00", type: .heic)

@@ -1,25 +1,19 @@
 import AppKit
 import CullichCore
 
-/// Screen-size images for the single-photo view, plus preloading of the photos around the current one.
-/// `@MainActor` keeps the bookkeeping (`inFlight`) on one thread; the decoding itself runs in the background.
 @MainActor
 final class ScreenImageStore {
     static let shared = ScreenImageStore()
 
-    /// How many photos to keep ready on each side of the current one.
     static let preloadRadius = 3
 
     private let cache = NSCache<NSURL, CGImage>()
-    /// Decodes that have started but not finished, so the same photo is never decoded twice at once.
-    /// Keyed by `CacheKey`, like the cache.
     private var inFlight: [URL: Task<CGImage?, Never>] = [:]
 
     private init() {
         cache.totalCostLimit = 512 * 1024 * 1024  // ~20 screen-size images: the ±3 preload plus recent ones
     }
 
-    /// The longest side of the screen in pixels: decoding any bigger is wasted work.
     static var screenPixelSize: Int {
         guard let screen = NSScreen.main else { return 3000 }
         let size = screen.frame.size
@@ -46,8 +40,6 @@ final class ScreenImageStore {
         return image
     }
 
-    /// Starts decoding the photos around `index`, nearest first. Decodes that are no longer near
-    /// (e.g. while holding → down) are cancelled so they don't hold up the ones that matter.
     func preload(around index: Int, in urls: [URL]) {
         guard urls.indices.contains(index) else { return }
         let r = Self.preloadRadius
@@ -57,7 +49,6 @@ final class ScreenImageStore {
             task.cancel()
             inFlight[key] = nil
         }
-        // Order: +1, -1, +2, -2, … (forward first, since that's the usual direction).
         for distance in 1...r {
             for neighbour in [index + distance, index - distance] where urls.indices.contains(neighbour) {
                 let url = urls[neighbour]
