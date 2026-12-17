@@ -1,3 +1,4 @@
+import CullichCore
 import SwiftUI
 
 /// The app's one window and its menu commands. `CullichApp` (in the `Cullich` target) shows it; it
@@ -45,12 +46,29 @@ public struct MainWindow: Scene {
                 Button("Enclosing Folder") { model.openParentFolder() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
             }
-            // Show RAW applies everywhere; the rest only to the single-photo view, under its own header.
+            // The filter and Show RAW apply everywhere; the rest to the grid or to the single-photo view.
             CommandGroup(before: .toolbar) {
                 let isViewingPhoto = model.isViewingPhoto
                 let isZoomed = model.zoomPercent != nil
+                Picker("Filter", selection: $model.filter) {
+                    Text("All Photos").tag(PhotoFilter.all)
+                    Text("Favorites").tag(PhotoFilter.favorites)
+                    Text("Unmarked").tag(PhotoFilter.unmarked)
+                    Text("Rejected").tag(PhotoFilter.rejected)
+                }
                 Toggle("Show RAW", isOn: $model.showsRaw)
                     .keyboardShortcut("r", modifiers: [])
+                Divider()
+                Section("Grid") {
+                    Toggle(
+                        "Square Crops",
+                        isOn: Binding(
+                            get: { model.viewMode == .compact }, set: { model.viewMode = $0 ? .compact : .grid })
+                    )
+                    .disabled(isViewingPhoto)
+                    Toggle("Group by Day", isOn: $model.groupByDay)
+                        .disabled(isViewingPhoto)
+                }
                 Divider()
                 Section("Photo View") {
                     Toggle(
