@@ -124,11 +124,11 @@ final class AppModel {
     /// Zoom level in percent (100 = one image pixel per screen pixel), or nil when the photo is
     /// sized by `photoFit`. Reset when moving to another photo.
     var zoomPercent: Double?
-    /// The zoom level at which the current photo is exactly at `photoFit` size, i.e. where the zoom
-    /// slider starts. Set by the photo view once it knows the photo's full size; nil until then.
+    /// The zoom level at which the current photo is exactly at `photoFit` size, where zooming out
+    /// ends. Set by the photo view once it knows the photo's full size; nil until then.
     var fitPercent: Double?
-    /// Whether the last zoom change came from the slider, which zooms around the middle of the
-    /// photo; `Z` zooms around the mouse.
+    /// Whether the last zoom change came from Zoom In or Zoom Out, which zoom around the middle of
+    /// the photo; `Z` zooms around the mouse.
     private(set) var zoomsAroundCentre = false
 
     // MARK: View options (persisted)
@@ -338,16 +338,35 @@ final class AppModel {
 
     // MARK: Zoom
 
-    /// `Z`: between Fit (or Cover) and 100%, around the mouse.
+    /// `Z`: 100% around the mouse; at 100% already, back to Fit (or Cover).
     func toggleZoom() {
         zoomsAroundCentre = false
-        zoomPercent = zoomPercent == nil ? 100 : nil
+        zoomPercent = zoomPercent == 100 ? nil : 100
     }
 
-    /// The zoom slider: zooms around the middle; back at the start, the photo is at Fit (or Cover) again.
-    func setZoomFromSlider(_ percent: Double) {
+    static let maxZoomPercent: Double = 400
+
+    /// Each Zoom In or Zoom Out step; two steps double or halve the size.
+    private static let zoomStep = 2.0.squareRoot()
+
+    var canZoomIn: Bool {
+        guard let fitPercent else { return false }
+        return (zoomPercent ?? fitPercent) < AppModel.maxZoomPercent
+    }
+
+    /// ⌘+: one step bigger, around the middle, up to 400%.
+    func zoomIn() {
+        guard canZoomIn, let fitPercent else { return }
         zoomsAroundCentre = true
-        zoomPercent = percent <= (fitPercent ?? 0) + 0.5 ? nil : percent
+        zoomPercent = min((zoomPercent ?? fitPercent) * Self.zoomStep, AppModel.maxZoomPercent)
+    }
+
+    /// ⌘−: one step smaller, around the middle; down at the Fit (or Cover) size, the zoom ends.
+    func zoomOut() {
+        guard let zoomPercent else { return }
+        zoomsAroundCentre = true
+        let percent = zoomPercent / Self.zoomStep
+        self.zoomPercent = percent <= (fitPercent ?? 0) + 0.5 ? nil : percent
     }
 
     // MARK: Marking actions

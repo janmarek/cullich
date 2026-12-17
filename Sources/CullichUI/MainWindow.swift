@@ -45,6 +45,41 @@ public struct MainWindow: Scene {
                 Button("Enclosing Folder") { model.openParentFolder() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
             }
+            CommandGroup(before: .toolbar) {
+                let isViewingPhoto = model.isViewingPhoto
+                let isZoomed = model.zoomPercent != nil
+                Toggle(
+                    "Fit",
+                    isOn: Binding(get: { !isZoomed && model.photoFit == .fit }, set: { _ in model.photoFit = .fit })
+                )
+                .disabled(!isViewingPhoto)
+                Toggle(
+                    "Cover",
+                    isOn: Binding(get: { !isZoomed && model.photoFit == .cover }, set: { _ in model.photoFit = .cover })
+                )
+                .disabled(!isViewingPhoto)
+                Toggle(
+                    "Actual Size", isOn: Binding(get: { model.zoomPercent == 100 }, set: { _ in model.toggleZoom() })
+                )
+                .keyboardShortcut("z", modifiers: [])
+                .disabled(!isViewingPhoto)
+                Button("Zoom In") { model.zoomIn() }
+                    .keyboardShortcut("+")
+                    .disabled(!isViewingPhoto || !model.canZoomIn)
+                Button("Zoom Out") { model.zoomOut() }
+                    .keyboardShortcut("-")
+                    .disabled(!isViewingPhoto || !isZoomed)
+                Divider()
+                Toggle("Show Info", isOn: $model.showsInfo)
+                    .keyboardShortcut("i", modifiers: [])
+                    .disabled(!isViewingPhoto)
+                Toggle("Show Filmstrip", isOn: $model.showsFilmstrip)
+                    .keyboardShortcut("t", modifiers: [])
+                    .disabled(!isViewingPhoto)
+                Toggle("Show RAW", isOn: $model.showsRaw)
+                    .keyboardShortcut("r", modifiers: [])
+                Divider()
+            }
         }
     }
 }

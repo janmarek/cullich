@@ -39,6 +39,17 @@ struct SinglePhotoView: View {
         .overlay(alignment: .topLeading) {
             if model.showsInfo, let photo = model.selectedPhoto { InfoOverlay(photo: photo) }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if let percent = model.zoomPercent {
+                Text("\(Int(percent.rounded()))%")
+                    .monospacedDigit()
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(12)
+                    .padding(.bottom, model.showsFilmstrip ? FilmstripView.barHeight(model.filmstripCellSize) : 0)
+            }
+        }
         // The window title (Window menu, Mission Control). The toolbar shows it in a bubble instead,
         // since plain text over a Cover photo can't be read.
         .navigationTitle(model.selectedPhoto?.baseName ?? "")
@@ -71,24 +82,17 @@ struct SinglePhotoView: View {
         case .leftArrow: model.step(by: -1)
         case .rightArrow: model.step(by: 1)
         case .space, .return, .escape: model.closePhoto()
-        default:
-            switch press.characters.lowercased() {
-            case "z": model.toggleZoom()
-            case "i": model.showsInfo.toggle()
-            case "t": model.showsFilmstrip.toggle()
-            default: return .ignored  // let Cmd+… shortcuts through to the menu
-            }
+        default: return .ignored  // Z, I, T and R are View menu shortcuts
         }
         return .handled
     }
 }
 
 /// Toolbar while a photo is open: a back button and the photo's name on the left; on the right the
-/// shared view pill (with zoom, info and filmstrip as this view's options) and favorite and reject. Each one mirrors a
-/// key, shown in its tooltip. Full screen is left to the green window button (and ⌃⌘F).
+/// shared view pill (with Fit or Cover, info and filmstrip as this view's options) and favorite and reject.
+/// Full screen is left to the green window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
-    @State private var showsZoomPanel = false
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
@@ -107,20 +111,23 @@ struct SinglePhotoToolbar: ToolbarContent {
         }
         ToolbarSpacer(.flexible)
         ViewAndActionsToolbar(model: model) {
-            // Shows the zoom level; clicking opens Fit / Cover and the zoom slider.
-            Button {
-                showsZoomPanel.toggle()
-            } label: {
-                // Not a Label: the toolbar would drop the text and show only the icon.
-                HStack(spacing: 4) {
-                    Image(systemName: "magnifyingglass")
-                    Text(zoomText(model)).monospacedDigit()
+            // Like the grid's square crops button: outward arrows for the whole photo (Fit), inward
+            // for filling the window (Cover). While zoomed, it goes back to the Fit or Cover size.
+            let isCover = model.photoFit == .cover
+            Button(
+                isCover ? "Fit" : "Cover",
+                systemImage: isCover ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward"
+            ) {
+                if model.zoomPercent != nil {
+                    model.zoomPercent = nil
+                } else {
+                    model.photoFit = isCover ? .fit : .cover
                 }
-                .frame(minWidth: 64)
             }
-            .help("Fit, Cover or zoom (pinch on the trackpad, or press Z for 100%)")
-            // A popover rather than a menu: menus can't hold a slider.
-            .popover(isPresented: $showsZoomPanel, arrowEdge: .bottom) { ZoomPanel(model: model) }
+            .help(
+                model.zoomPercent != nil
+                    ? "Back to \(isCover ? "Cover" : "Fit") size"
+                    : isCover ? "Fit the whole photo between the toolbar and the filmstrip" : "Cover the whole window")
             // A Toggle with the button style looks like a button that stays highlighted while on.
             Toggle("Info", systemImage: "info.circle", isOn: $model.showsInfo)
                 .help("Show info (I)")
@@ -144,60 +151,6 @@ extension SinglePhotoToolbar {
     }
 }
 
-/// "Fit", "Cover" or "137%".
-@MainActor
-private func zoomText(_ model: AppModel) -> String {
-    if let percent = model.zoomPercent { return "\(Int(percent.rounded()))%" }
-    return model.photoFit == .fit ? "Fit" : "Cover"
-}
-
-/// The popover under the zoom button. Fit and Cover are the two ways to show a whole photo;
-/// moving the slider (or pinching, or Z) zooms in, and then neither of them is selected.
-private struct ZoomPanel: View {
-    @Bindable var model: AppModel
-
-    /// nil while zoomed, so no segment is highlighted.
-    private var fitSelection: Binding<PhotoFit?> {
-        Binding(
-            get: { model.zoomPercent == nil ? model.photoFit : nil },
-            set: {
-                if let fit = $0 {
-                    model.photoFit = fit
-                    model.zoomPercent = nil
-                }
-            })
-    }
-
-    var body: some View {
-        // The slider runs from the Fit (or Cover) size up to 400%. Until the full-size photo has
-        // decoded (a fraction of a second) its size isn't known, so the slider waits.
-        let start = min(model.fitPercent ?? 100, PhotoCanvas.maxZoomPercent - 1)
-        VStack(spacing: 12) {
-            Picker("Size", selection: fitSelection) {
-                Text("Fit").tag(PhotoFit?.some(.fit))
-                Text("Cover").tag(PhotoFit?.some(.cover))
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .help("Fit: between the toolbar and the filmstrip. Cover: the whole window.")
-            HStack {
-                Image(systemName: "minus.magnifyingglass")
-                Slider(
-                    value: Binding(
-                        get: { model.zoomPercent ?? start },
-                        set: { model.setZoomFromSlider($0) }),
-                    in: start...PhotoCanvas.maxZoomPercent)
-                Image(systemName: "plus.magnifyingglass")
-            }
-            .foregroundStyle(.secondary)
-            .disabled(model.fitPercent == nil)
-            Text(zoomText(model)).monospacedDigit()
-        }
-        .padding()
-        .frame(width: 260)
-    }
-}
-
 /// The photo itself: at Fit or Cover size, or zoomed (pinch, the slider, or Z for 100%) and
 /// panned with a drag or a two-finger scroll.
 ///
@@ -213,8 +166,6 @@ private struct PhotoCanvas: View {
     let topInset: CGFloat
     /// Height of the filmstrip floating over the bottom of the canvas (0 when hidden).
     let bottomInset: CGFloat
-
-    static let maxZoomPercent: Double = 400
 
     @Environment(AppModel.self) private var model
     @Environment(\.displayScale) private var displayScale
@@ -341,7 +292,7 @@ private struct PhotoCanvas: View {
         .task(id: url) { await loadImages() }
         .onChange(of: currentFitPercent, initial: true) { model.fitPercent = currentFitPercent }
         .onChange(of: zoomPercent) { old, new in
-            // Pinching places the image itself; this handles Z and the slider.
+            // Pinching places the image itself; this handles Z, Zoom In and Zoom Out.
             guard pinchStart == nil else { return }
             let centre = CGPoint(x: fitRect.midX, y: fitRect.midY)
             zoom(from: old, to: new, at: model.zoomsAroundCentre ? centre : mouse ?? centre)
@@ -475,7 +426,7 @@ private struct PhotoCanvas: View {
                 guard let image = fullImage else { return }  // still decoding; takes a fraction of a second
                 let start = pinchStart ?? (zoomPercent ?? fitPercent(image), rect(image, percent: zoomPercent).origin)
                 pinchStart = start
-                let percent = min(start.percent * value.magnification, Self.maxZoomPercent)
+                let percent = min(start.percent * value.magnification, AppModel.maxZoomPercent)
                 if percent <= fitPercent(image) {
                     model.zoomPercent = nil  // pinched back to (or past) Fit or Cover size
                     return
