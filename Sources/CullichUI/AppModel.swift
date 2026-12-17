@@ -346,8 +346,8 @@ final class AppModel {
 
     static let maxZoomPercent: Double = 400
 
-    /// Each Zoom In or Zoom Out step; two steps double or halve the size.
-    private static let zoomStep = 2.0.squareRoot()
+    /// Each Zoom In or Zoom Out step: small, so it can stop near any size.
+    private static let zoomStep = 1.25
 
     var canZoomIn: Bool {
         guard let fitPercent else { return false }
