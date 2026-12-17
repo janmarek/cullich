@@ -46,7 +46,8 @@ public struct MainWindow: Scene {
                 Button("Enclosing Folder") { model.openParentFolder() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
             }
-            // The filter and Show RAW apply everywhere; the rest to the grid or to the single-photo view.
+            // The filter, Show RAW and zooming (thumbnails in the grid) apply everywhere; the rest to the grid
+            // or to the single-photo view.
             CommandGroup(before: .toolbar) {
                 let isViewingPhoto = model.isViewingPhoto
                 let isZoomed = model.zoomPercent != nil
@@ -58,6 +59,13 @@ public struct MainWindow: Scene {
                 }
                 Toggle("Show RAW", isOn: $model.showsRaw)
                     .keyboardShortcut("r", modifiers: [])
+                Divider()
+                Button("Zoom In") { model.zoomIn() }
+                    .keyboardShortcut("+")
+                    .disabled(!model.canZoomIn)
+                Button("Zoom Out") { model.zoomOut() }
+                    .keyboardShortcut("-")
+                    .disabled(!model.canZoomOut)
                 Divider()
                 Section("Grid") {
                     Toggle(
@@ -71,7 +79,7 @@ public struct MainWindow: Scene {
                 }
                 Divider()
                 Section("Photo View") {
-                    Menu("Zoom") {
+                    Menu("Size") {
                         Toggle(
                             "Fit",
                             isOn: Binding(
@@ -88,12 +96,6 @@ public struct MainWindow: Scene {
                             isOn: Binding(get: { model.zoomPercent == 100 }, set: { _ in model.toggleZoom() })
                         )
                         .keyboardShortcut("z", modifiers: [])
-                        Button("Zoom In") { model.zoomIn() }
-                            .keyboardShortcut("+")
-                            .disabled(!model.canZoomIn)
-                        Button("Zoom Out") { model.zoomOut() }
-                            .keyboardShortcut("-")
-                            .disabled(!isZoomed)
                     }
                     .disabled(!isViewingPhoto)
                     Toggle("Show Info", isOn: $model.showsInfo)

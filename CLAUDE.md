@@ -61,7 +61,7 @@ A folder has three **view modes**: **Grid**, **Compact** (switched with a button
   - **Main area**: a grid of thumbnails. Each shows its file name (base name, truncated in the middle), its type badge, a favorite **heart** when tagged (gray like the name, not red), and dimming plus a badge when rejected. The row sits under the photo, never on top of it.
     - **Compact** mode: square crops, tightly packed, no name row; only the heart or reject mark, small and white in the corner over the photo (like Photos).
     - A folder's subfolders (never `_rejected/`) show as tiles **before** its photos, like Finder; double-click one to open it. If a folder has no photos of its own (e.g. a year folder), it shows only the tiles.
-  - **Footer (glass)**: counts on the left (`480 photos · 32 ♥ · 51 rejected`) and a **thumbnail size slider** on the right. Pinching the grid on the trackpad does the same.
+  - **Footer (glass)**: counts on the left (`480 photos · 32 ♥ · 51 rejected`) and a **thumbnail size slider** on the right. Pinching the grid on the trackpad and ⌘+ / ⌘− do the same.
 - **Toolbar** (labels are icons with tooltips), laid out the same in every view mode: on the right **one view pill**: the shared filter and Show RAW, then the current mode's options (Grid and Compact: square crops and group by day; Photo: Fit or Cover); after it **an actions pill** with Favorite, Reject and Share (the native share menu, with the displayed files of the selection). (Liquid Glass has no separator inside a pill.)
   - Favorite (`heart`) and Reject (`x.square`) buttons, like Photos, in every view mode: they act like `P` and `X` on the selection, and their icon is filled (`heart.fill`, `x.square.fill`) when every selected photo has that mark, so clicking removes it.
   - Square crops button, like Photos: switches between Grid and Compact. Not highlighted; its arrows show the current look (`rectangle.arrowtriangle.2.outward` in Grid, `…inward` in Compact).
@@ -79,7 +79,7 @@ The *Photo* view mode. Open it with Space, Enter or double-click. It's meant for
 - **Swipe**: a two-finger swipe left or right on the trackpad (over a photo that isn't zoomed) goes to the next or previous photo, one photo per swipe.
 - **Size**: a photo that isn't zoomed is shown at **Cover** size (the whole photo in the whole window, under the glass toolbar and filmstrip; the default) or **Fit** size (the whole photo between the toolbar and the filmstrip). The Fit/Cover button in the toolbar switches between them, like the grid's square crops button and with the same icons (`…outward` in Fit, `…inward` in Cover); while zoomed, it goes back to the Fit or Cover size. Fit or Cover is remembered (`UserDefaults`); the zoom resets on every photo.
 - **Zoom**: pinching on the trackpad (around the fingers), Zoom In / Zoom Out (⌘+ / ⌘−, steps of ×1.25 around the middle, up to 400%) or `Z` (100%, where the mouse is; at 100% = back to Fit or Cover) zooms in; while zoomed, neither Fit nor Cover is selected. Picking Fit or Cover, or zooming back down to it, ends the zoom. Pan with a two-finger scroll or a drag; every edge of the photo can be panned into clear view. While zoomed, the level (`137%`) shows in a small glass bubble in the bottom-right corner, above the filmstrip. A zoomed photo fills the whole window, running under the glass toolbar (which has no background in this view) and the filmstrip.
-- **View menu**: the Filter submenu and Show RAW (`R`), then a *Grid* section (Square Crops, Group by Day; disabled in Photo mode), then a *Photo View* section (disabled in the grid) with a Zoom submenu (Fit, Cover, then Actual Size (`Z`), Zoom In (⌘+), Zoom Out (⌘−)), Show Info (`I`) and Show Filmstrip (`T`). These menu items are what handle `Z`, `I`, `T` and `R`.
+- **View menu**: the Filter submenu and Show RAW (`R`); Zoom In (⌘+) and Zoom Out (⌘−), which change the thumbnail size in the grid (steps of ×1.25) and zoom the photo in Photo mode; then a *Grid* section (Square Crops, Group by Day; disabled in Photo mode), then a *Photo View* section (disabled in the grid) with a Size submenu (Fit, Cover, then Actual Size (`Z`)), Show Info (`I`) and Show Filmstrip (`T`). These menu items are what handle `Z`, `I`, `T` and `R`.
 - **Info overlay** (`I`): file names, capture date and time, camera, shutter speed, aperture, ISO and focal length.
 - Space or Esc goes back to the grid (or compact grid) with the current photo selected.
 
@@ -94,7 +94,7 @@ The *Photo* view mode. Open it with Space, Enter or double-click. It's meant for
 | `U` | unmark (no favorite, not rejected) |
 | `R` | show the RAW instead of the JPG for a JPG+RAW photo, and back |
 | `Z` / `I` / `T` | zoom (100% ↔ Fit or Cover) / info / filmstrip |
-| Cmd++ / Cmd+− | zoom in / out |
+| Cmd++ / Cmd+− | zoom in / out (thumbnail size in the grid) |
 | Cmd+C | copy the selected photos |
 | Cmd+E | open in editor (see below) |
 | Cmd+Z / Cmd+Shift+Z | undo / redo |

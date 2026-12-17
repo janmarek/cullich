@@ -350,20 +350,35 @@ final class AppModel {
     private static let zoomStep = 1.25
 
     var canZoomIn: Bool {
+        guard isViewingPhoto else { return thumbnailSize < Self.thumbnailSizes.upperBound }
         guard let fitPercent else { return false }
         return (zoomPercent ?? fitPercent) < AppModel.maxZoomPercent
     }
 
-    /// ⌘+: one step bigger, around the middle, up to 400%.
+    var canZoomOut: Bool {
+        isViewingPhoto ? zoomPercent != nil : thumbnailSize > Self.thumbnailSizes.lowerBound
+    }
+
+    /// ⌘+: bigger thumbnails in the grid; in the single-photo view, one step closer around the
+    /// middle, up to 400%.
     func zoomIn() {
-        guard canZoomIn, let fitPercent else { return }
+        guard canZoomIn else { return }
+        guard isViewingPhoto, let fitPercent else {
+            thumbnailSize = min(thumbnailSize * Self.zoomStep, Self.thumbnailSizes.upperBound)
+            return
+        }
         zoomsAroundCentre = true
         zoomPercent = min((zoomPercent ?? fitPercent) * Self.zoomStep, AppModel.maxZoomPercent)
     }
 
-    /// ⌘−: one step smaller, around the middle; down at the Fit (or Cover) size, the zoom ends.
+    /// ⌘−: smaller thumbnails in the grid; in the single-photo view, one step further around the
+    /// middle, and down at the Fit (or Cover) size the zoom ends.
     func zoomOut() {
-        guard let zoomPercent else { return }
+        guard canZoomOut else { return }
+        guard isViewingPhoto, let zoomPercent else {
+            thumbnailSize = max(thumbnailSize / Self.zoomStep, Self.thumbnailSizes.lowerBound)
+            return
+        }
         zoomsAroundCentre = true
         let percent = zoomPercent / Self.zoomStep
         self.zoomPercent = percent <= (fitPercent ?? 0) + 0.5 ? nil : percent
