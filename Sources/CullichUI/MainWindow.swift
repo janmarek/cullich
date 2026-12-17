@@ -59,7 +59,7 @@ public struct MainWindow: Scene {
                     .keyboardShortcut("r", modifiers: [])
                 Section("Folder View") {
                     Toggle(
-                        "Square Crops",
+                        "Compact",
                         isOn: Binding(
                             get: { model.viewMode == .compact }, set: { model.viewMode = $0 ? .compact : .grid })
                     )

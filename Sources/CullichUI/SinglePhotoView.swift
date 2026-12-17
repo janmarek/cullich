@@ -111,7 +111,7 @@ struct SinglePhotoToolbar: ToolbarContent {
         }
         ToolbarSpacer(.flexible)
         ViewAndActionsToolbar(model: model) {
-            // Like the grid's square crops button: outward arrows for the whole photo (Fit), inward
+            // Like the grid's Compact button: outward arrows for the whole photo (Fit), inward
             // for filling the window (Cover). While zoomed, it goes back to the Fit or Cover size.
             let isCover = model.photoFit == .cover
             Button(

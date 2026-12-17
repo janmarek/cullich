@@ -87,7 +87,7 @@ private struct FolderView: View {
                 // photos with names, inward for square crops.
                 let isCompact = model.viewMode == .compact
                 Button(
-                    "Square Crops",
+                    "Compact",
                     systemImage: isCompact ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward"
                 ) {
                     model.viewMode = isCompact ? .grid : .compact
