@@ -89,7 +89,7 @@ struct SinglePhotoView: View {
 }
 
 /// Toolbar while a photo is open: a back button and the photo's name on the left; on the right the
-/// shared view pill (with Fit or Cover, info and filmstrip as this view's options) and favorite and reject.
+/// shared view pill (with Fit or Cover as this view's option; info and filmstrip are in the View menu) and favorite and reject.
 /// Full screen is left to the green window button (and ⌃⌘F).
 struct SinglePhotoToolbar: ToolbarContent {
     @Bindable var model: AppModel
@@ -128,11 +128,6 @@ struct SinglePhotoToolbar: ToolbarContent {
                 model.zoomPercent != nil
                     ? "Back to \(isCover ? "Cover" : "Fit") size"
                     : isCover ? "Fit the whole photo between the toolbar and the filmstrip" : "Cover the whole window")
-            // A Toggle with the button style looks like a button that stays highlighted while on.
-            Toggle("Info", systemImage: "info.circle", isOn: $model.showsInfo)
-                .help("Show info (I)")
-            Toggle("Filmstrip", systemImage: "film", isOn: $model.showsFilmstrip)
-                .help("Show filmstrip (T)")
         }
     }
 }
